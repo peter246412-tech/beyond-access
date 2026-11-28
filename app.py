@@ -383,16 +383,17 @@ st.caption(f"현재 보는 것: {device} · 일반국민과 {target3} · 격차�
            "회색 글씨 = 상호작용 유형(연구자 분류), 주황 글씨 = 격차(조사 데이터)")
 show(style(fig3, "", "'할 수 있다' 응답 비율(%)", height=600, legend=True))
 
-# 유형별로 관찰값을 정리(새 점수를 만들지 않고, 같은 유형의 과업 격차를 그대로 나열)
-by_type = gap3.groupby(gap3.index.map(lambda i: TASK_TYPES[i][0]))
-comm, move = gap3[[i for i in gap3.index if TASK_TYPES[i][0] == "의사소통"]], \
-    gap3[[i for i in gap3.index if TASK_TYPES[i][0] == "기기 간 전환"]]
-rank_move = list(gap3.index).index(move.index[0]) + 1
-pattern = (f"기기 간 전환 과업 '{move.index[0]}'({move.iloc[0]:.1f}%p)은 7개 중 {rank_move}번째로 격차가 크고, "
-           f"의사소통 과업 '{comm.index[0]}'({comm.iloc[0]:.1f}%p)보다 격차가 큽니다."
-           if move.iloc[0] > comm.iloc[0] else
-           f"이 조건에서는 의사소통 과업 '{comm.index[0]}'({comm.iloc[0]:.1f}%p)의 격차가 기기 간 전환 과업 "
-           f"'{move.index[0]}'({move.iloc[0]:.1f}%p)보다 크거나 같아, 유형에 따른 차이가 나타나지 않습니다.")
+# 유형 비교: 기기마다 '의사소통' 과업과 '기기 간 전환' 과업이 하나씩 있습니다(연구자 분류, 새 점수 없음).
+comm = [i for i in gap3.index if TASK_TYPES[i][0] == "의사소통"][0]
+move = [i for i in gap3.index if TASK_TYPES[i][0] == "기기 간 전환"][0]
+rank_move = list(gap3.index).index(move) + 1          # 격차 순위(1 = 가장 큼)
+NOTE = " (과업 유형 분류는 연구자 정의이며, 검증은 향후 과제입니다)"
+if gap3[move] > gap3[comm]:
+    pattern = (f"기기 간 전환 과업 '{move}'({gap3[move]:.1f}%p)은 7개 중 {rank_move}번째로 격차가 크고, "
+               f"의사소통 과업 '{comm}'({gap3[comm]:.1f}%p)보다 격차가 큽니다{NOTE}.")
+else:
+    pattern = (f"이 조건에서는 의사소통 과업 '{comm}'({gap3[comm]:.1f}%p)의 격차가 기기 간 전환 과업 "
+               f"'{move}'({gap3[move]:.1f}%p)보다 크거나 같아, 유형에 따른 차이가 나타나지 않습니다{NOTE}.")
 evidence(
     f"{device}에서 {target3}의 격차는 **{gap3.index[0]}** {gap3.iloc[0]:.1f}%p로 가장 크고, "
     f"**{gap3.index[-1]}** {gap3.iloc[-1]:.1f}%p로 가장 작습니다(7개 평균 {avg_gap3:.1f}%p). {pattern}",
@@ -715,8 +716,9 @@ with st.expander("참고문헌", icon=":material/menu_book:"):
         "- Czaja, S. J., Charness, N., Fisk, A. D., Hertzog, C., Nair, S. N., Rogers, W. A., & Sharit, J. (2006). "
         "Factors predicting the use of technology. *Psychology and Aging, 21*(2), 333–352. "
         "https://doi.org/10.1037/0882-7974.21.2.333\n"
-        "- Hart, S. G., & Staveland, L. E. (1988). Development of NASA-TLX (Task Load Index). In P. A. Hancock & "
-        "N. Meshkati (Eds.), *Human Mental Workload* (Advances in Psychology, Vol. 52, pp. 139–183). North-Holland.\n"
+        "- Hart, S. G., & Staveland, L. E. (1988). Development of NASA-TLX (Task Load Index): Results of empirical and "
+        "theoretical research. In *Advances in Psychology* (pp. 139–183). Elsevier. "
+        "https://doi.org/10.1016/S0166-4115(08)62386-9\n"
         "- Newell, A. F., & Gregor, P. (2000). \"User sensitive inclusive design\" — in search of a new paradigm. "
         "*Proceedings of CUU 2000*, 39–44. https://doi.org/10.1145/355460.355470\n"
         "- Nielsen, J. (1993). *Usability engineering*. Academic Press.\n"
@@ -730,8 +732,9 @@ with st.expander("참고문헌", icon=":material/menu_book:"):
         "- Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. *Cognitive Science, 12*(2), "
         "257–285. https://doi.org/10.1207/s15516709cog1202_4\n"
         "- W3C (2023). Web Content Accessibility Guidelines (WCAG) 2.2. https://www.w3.org/TR/WCAG22/\n"
-        "- Ziefle, M., & Bay, S. (2004). Mental models of a cellular phone menu: Comparing older and younger novice "
-        "users. In *Mobile HCI 2004* (LNCS 3160, pp. 25–37). https://doi.org/10.1007/978-3-540-28637-0_3")
+        "- Ziefle, M., & Bay, S. (2004). Mental models of a cellular phone menu. Comparing older and younger novice "
+        "users. In *Mobile Human-Computer Interaction – MobileHCI 2004* (Lecture Notes in Computer Science, "
+        "pp. 25–37). Springer. https://doi.org/10.1007/978-3-540-28637-0_3")
 
 with st.expander("AI 사용 내역", icon=":material/smart_toy:"):
     st.markdown(
