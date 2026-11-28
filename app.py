@@ -242,8 +242,7 @@ v0 = s1[s1["year"] == start].set_index("sector")["value"]  # 첫 연도 값
 fig1 = px.line(s1, x="year", y="value", color="sector", markers=True,
                color_discrete_map=COLORS, category_orders={"sector": SECTORS},
                labels={"year": "연도", "value": unit1, "sector": "부문"})
-fig1.update_traces(line_width=3, marker_size=9,
-                   hovertemplate="%{x}년 · %{fullData.name} %{y:.1f}<extra></extra>")
+fig1.update_traces(line_width=3, marker_size=9)
 if ds1 == "상대수준":
     fig1.add_hline(y=100, line_dash="dot", line_color=MUTED,
                    annotation_text="일반국민 = 100", annotation_position="top left",
@@ -300,11 +299,10 @@ if s2.empty:
     st.info("비교할 계층을 하나 이상 고르면 차트와 설명이 나타납니다.", icon=":material/touch_app:")
 else:
     order = s2[s2["sector"] == "역량"].sort_values("value")["group"].tolist()  # 역량이 낮은 계층부터
-    fig2 = px.bar(s2, x="group", y="value", color="sector", barmode="group", text="value",
+    fig2 = px.bar(s2, x="group", y="value", color="sector", barmode="group", text_auto=".1f",
                   color_discrete_map=COLORS, category_orders={"group": order, "sector": SECTORS},
                   labels={"group": "", "value": "일반국민 = 100", "sector": "부문"})
-    fig2.update_traces(texttemplate="%{text:.1f}", textposition="outside", cliponaxis=False,
-                       hovertemplate="%{x} · %{fullData.name} %{y:.1f}<extra></extra>")
+    fig2.update_traces(textposition="outside", cliponaxis=False)
     ref_line(fig2, 100, "일반국민<br>= 100")
     fig2.update_yaxes(range=[0, 115])
     st.caption(f"현재 보는 것: {end}년 · {', '.join(order)} · 역량이 낮은 계층부터")
@@ -332,8 +330,7 @@ with st.expander(f"계층별 연도 추이 자세히 보기 ({start}–{end}년)
     else:
         fig2b = px.line(trend2, x="year", y="value", color="group", symbol="group", markers=True,
                         color_discrete_map=GROUP_COLORS, labels={"year": "연도", "value": "일반국민 = 100"})
-        fig2b.update_traces(line_width=2.5, marker_size=8,
-                            hovertemplate="%{x}년 · %{fullData.name} %{y:.1f}<extra></extra>")
+        fig2b.update_traces(line_width=2.5, marker_size=8)
         for g, v in trend2[trend2["year"] == end].set_index("group")["value"].items():
             fig2b.add_annotation(x=end, y=v, text=f"{g} {v:.1f}", showarrow=False, xanchor="left",
                                  xshift=10, font=dict(color=GROUP_COLORS[g], size=13))
@@ -371,11 +368,10 @@ s3["과업"] = s3["item"].map(task_label)
 # [수업 밖] orientation="h": 과업 이름이 길어 막대를 가로로 눕힙니다.
 # 가로 막대에서는 category_orders의 첫 항목이 맨 위에 옵니다 → 격차가 큰 과업부터 넣습니다.
 fig3 = px.bar(s3, x="value", y="과업", color="group", orientation="h", barmode="group",
-              text="value", color_discrete_map={"일반국민": BASE, target3: FOCUS},
+              text_auto=".1f", color_discrete_map={"일반국민": BASE, target3: FOCUS},
               category_orders={"과업": [task_label(i) for i in gap3.index], "group": [target3, "일반국민"]},
               labels={"value": "'할 수 있다' 응답 비율(%)", "과업": "", "group": ""})
-fig3.update_traces(texttemplate="%{text:.1f}", textposition="outside", cliponaxis=False,
-                   hovertemplate="%{fullData.name} %{x:.1f}%<extra></extra>")
+fig3.update_traces(textposition="outside", cliponaxis=False)
 fig3.update_xaxes(range=[0, 100])
 # [수업 밖] traceorder="reversed": 범례 순서를 막대의 위아래 순서(일반국민이 위)와 맞춥니다.
 fig3.update_layout(legend_traceorder="reversed")
@@ -425,12 +421,11 @@ split = st.segmented_control("고령층을 나누는 기준", ["연령", "월가
                              default="연령", required=True, key="split")
 s4 = elder_all[(elder_all["item"] == split) & elder_all["sector"].isin(SECTORS)]
 elder_comp = elder_all[(elder_all["group"] == "고령층 전체") & (elder_all["sector"] == "역량")]["value"].iloc[0]
-fig4 = px.bar(s4, x="group", y="value", color="sector", barmode="group", text="value",
+fig4 = px.bar(s4, x="group", y="value", color="sector", barmode="group", text_auto=".1f",
               color_discrete_map=COLORS,
               category_orders={"sector": SECTORS, "group": s4["group"].unique().tolist()},
               labels={"group": "", "value": "일반국민 = 100", "sector": "부문"})
-fig4.update_traces(texttemplate="%{text:.1f}", textposition="outside", cliponaxis=False,
-                   hovertemplate="%{x} · %{fullData.name} %{y:.1f}<extra></extra>")
+fig4.update_traces(textposition="outside", cliponaxis=False)
 ref_line(fig4, 100, "일반국민<br>= 100")
 ref_line(fig4, elder_comp, f"고령층 전체<br>역량 {elder_comp:.1f}", color=GAP_TEXT, dash="dash")
 fig4.update_yaxes(range=[0, 115])
@@ -438,7 +433,7 @@ st.caption(f"현재 보는 것: 고령층 · {split}별 · 2025년")
 show(style(fig4, "일반국민 = 100", height=420, legend=True, right=90))
 
 comp4 = elder_all[(elder_all["sector"] == "역량") & elder_all["item"].isin(["연령", "월가구소득", "성별"])]
-spread = comp4.groupby("item")["value"].agg(lambda v: v.max() - v.min())
+spread = comp4.groupby("item")["value"].max() - comp4.groupby("item")["value"].min()  # 기준별 최고 − 최저
 cur = s4[s4["sector"] == "역량"].set_index("group")["value"]
 evidence(
     f"{split}에 따라 고령층의 역량은 {cur.min():.1f} ({cur.idxmin()})에서 {cur.max():.1f} ({cur.idxmax()})까지 "
@@ -452,7 +447,7 @@ evidence(
     "연령과 소득은 서로 겹쳐 있어(나이가 많을수록 소득이 낮은 경향) 집계표로 각각의 영향을 나눌 수 없습니다. "
     "고령층 = 일반국민 표본 중 만 55세 이상 2,300명. 보고서 제3-2장 표 1 (p.84)")
 
-# ── STEP 05. 인간–AI 상호작용 (산점도 + 가로 막대) ★핵심 ──────────
+# ── STEP 05. 인간–AI 상호작용 (막대 + 가로 막대) ★핵심 ────────────
 step_intro("05", "Human–AI Interaction", "AI 시대에도 격차는 존재하는가?", "step5",
            "기존 디지털 역량이 높은 집단에서도 AI 경험률은 낮고, '이용방법이 어렵다'는 응답은 일반국민에게도 나타납니다.",
            "2025년 · 보고서 부록 1")
@@ -472,29 +467,32 @@ with g2:
     b.metric(target5, f"{ai_learn[target5]:.1f}%", f"{ai_learn[target5] - ai_learn['일반국민']:+.1f}%p",
              delta_description="일반국민 대비", delta_color="off")
 
+hi = comp25[GROUPS4].idxmax()   # 4대 계층 중 기존 역량이 가장 높은 계층(데이터로 찾음)
 left, right = st.columns(2, gap="large")
 with left:
-    # 기존 디지털 역량(상대 수준) × AI 경험률(%): 집단 6개의 집계값을 나란히 놓습니다(상관 분석 아님).
-    s5a = pd.DataFrame({"group": ["일반국민"] + GROUP_OPTIONS,
-                        "역량": [100.0] + [comp25[g] for g in GROUP_OPTIONS],
-                        "AI 경험률": [ai_exp["일반국민"]] + [ai_exp[g] for g in GROUP_OPTIONS]})
-    s5a["구분"] = s5a["group"].map(lambda g: "일반국민(기준)" if g == "일반국민"
-                                 else (target5 if g == target5 else "다른 계층"))
-    fig5a = px.scatter(s5a, x="역량", y="AI 경험률", color="구분", text="group",
-                       color_discrete_map={"일반국민(기준)": BASE, target5: FOCUS, "다른 계층": "#9AA5B1"},
-                       labels={"역량": "디지털 역량 (일반국민 = 100)", "AI 경험률": "AI 서비스 경험률 (%)"})
-    fig5a.update_traces(marker_size=15,
-                        hovertemplate="%{text}<br>역량 %{x:.1f} · AI 경험률 %{y:.1f}%<extra></extra>")
-    # 점이 가까운 계층은 이름을 점 아래에 적어 글자가 겹치지 않게 합니다.
-    below = {"고령층", "농어민"}
-    for tr in fig5a.data:
-        tr.textposition = ["bottom center" if t in below else "top center" for t in tr.text]
-    ref_line(fig5a, ai_exp["일반국민"], f"일반국민<br>{ai_exp['일반국민']:.1f}%")
-    fig5a.update_xaxes(range=[45, 105])
+    # AI 경험률(%)만 막대로 그립니다. 기존 역량(일반국민 = 100)은 막대 이름에 글씨로만 적어 단위를 섞지 않습니다.
+    order_a = ["일반국민"] + comp25[GROUPS4].sort_values(ascending=False).index.tolist()  # 역량이 높은 계층부터
+    s5a = pd.DataFrame({"group": order_a,
+                        "역량": [100.0] + [comp25[g] for g in order_a[1:]],
+                        "AI 경험률": [ai_exp[g] for g in order_a]})
+    s5a["계층"] = [f"{g}<br>(역량 {v:.1f})" for g, v in zip(s5a["group"], s5a["역량"])]
+    s5a["구분"] = ["일반국민(기준)" if g == "일반국민" else (target5 if g == target5 else "다른 계층")
+                 for g in s5a["group"]]
+    fig5a = px.bar(s5a, x="계층", y="AI 경험률", color="구분", text_auto=".1f",
+                   color_discrete_map={"일반국민(기준)": BASE, target5: FOCUS, "다른 계층": OTHER},
+                   category_orders={"계층": s5a["계층"].tolist()},
+                   labels={"계층": "", "AI 경험률": "AI 서비스 경험률 (%)", "구분": ""})
+    fig5a.update_traces(textposition="outside", cliponaxis=False)
+    fig5a.add_hline(y=ai_exp["일반국민"], line_dash="dot", line_color=MUTED,
+                    annotation_text=f"일반국민 {ai_exp['일반국민']:.1f}%", annotation_position="top right",
+                    annotation_font_color=MUTED)
     fig5a.update_yaxes(range=[0, 70])
-    st.markdown("**기존 디지털 역량과 AI 경험률**")
-    st.caption("가로축 = 상대 수준(일반국민 = 100), 세로축 = 실제 응답 비율(%) · 단위가 다릅니다")
-    show(style(fig5a, "AI 서비스 경험률 (%)", "디지털 역량 (일반국민 = 100)", height=420, right=80))
+    share = ai_exp[hi] / ai_exp["일반국민"] * 100   # 일반국민 경험률 대비 몇 % 수준인지(CSV 값으로 계산)
+    st.markdown("**역량이 일반국민에 가까운 계층도 AI 경험률은 크게 낮다**")
+    st.caption(f"{hi}: 역량 {comp25[hi]:.1f}(일반국민 = 100)이지만 AI 경험률 {ai_exp[hi]:.1f}%로 "
+               f"일반국민({ai_exp['일반국민']:.1f}%)의 {share:.0f}% 수준 · 막대 = AI 경험률(%), "
+               "괄호 = 기존 역량(일반국민 = 100) · 네이비 = 선택한 계층")
+    show(style(fig5a, "AI 서비스 경험률 (%)", height=420))
 with right:
     reasons = data[(data["dataset"] == "AI비이용이유") & data["group"].isin(["일반국민", target5])].copy()
     # 가로 막대에서는 첫 항목이 맨 위 → 많이 고른 이유부터(내림차순) 넣습니다.
@@ -503,18 +501,16 @@ with right:
     reasons["이유"] = reasons["item"].where(reasons["item"] != HARD, f"<b>{HARD}</b>")
     order5 = [f"<b>{x}</b>" if x == HARD else x for x in order5]
     fig5 = px.bar(reasons, x="value", y="이유", color="group", orientation="h", barmode="group",
-                  text="value", color_discrete_map={"일반국민": BASE, target5: FOCUS},
+                  text_auto=".1f", color_discrete_map={"일반국민": BASE, target5: FOCUS},
                   category_orders={"이유": order5, "group": [target5, "일반국민"]},
                   labels={"value": "응답 비율(%)", "이유": "", "group": ""})
-    fig5.update_traces(texttemplate="%{text:.1f}", textposition="outside", cliponaxis=False,
-                       hovertemplate="%{y} · %{fullData.name} %{x:.1f}%<extra></extra>")
+    fig5.update_traces(textposition="outside", cliponaxis=False)
     fig5.update_xaxes(range=[0, 75])
     fig5.update_layout(legend_traceorder="reversed")  # 범례 순서 = 막대 위아래 순서
     st.markdown("**AI를 쓰지 않는 이유**")
     st.caption(f"AI를 써 본 적 없는 응답자 중 비율(%) · 복수응답 · {target5}에서 많이 고른 이유가 위")
     show(style(fig5, "", "응답 비율(%) · AI 비이용자 중", height=420, legend=True))
 
-hi = comp25[GROUPS4].idxmax()   # 4대 계층 중 기존 역량이 가장 높은 계층(데이터로 찾음)
 top_t = reasons_wide[target5].idxmax()
 evidence(
     f"**{hi}**은 역량이 {comp25[hi]:.1f}로 일반국민에 가깝지만 AI 경험률은 {ai_exp[hi]:.1f}%입니다"
@@ -527,7 +523,7 @@ evidence(
     "'필요성이 없어서'가 많아 가치를 알리는 첫 이용(온보딩)도 함께 봐야 합니다.",
     "첫 이용 화면에 생활 속 활용 예시와 추천 질문을 보여 주는 온보딩은 빈 입력창보다 첫 과업 성공률을 높인다.",
     "조사 대상에 '**디지털 역량은 있지만 AI 경험이 없는 사용자**'를 포함하고, 첫 이용 과정을 우선 테스트",
-    "산점도는 집단 평균 6개 점을 나란히 놓은 것으로 상관·인과 분석이 아닙니다. 비이용 이유는 비이용자 대상 복수응답(문28)이며, "
+    "역량과 AI 경험률은 집단 평균을 나란히 적은 것으로 상관·인과 분석이 아닙니다. 비이용 이유는 비이용자 대상 복수응답(문28)이며, "
     "'어렵다'는 응답은 인지 부하 측정값이 아닙니다. 보고서 부록1 그림 1·3·7 (p.293–299)")
 
 # ── STEP 06. 설계 시사점: 설계 의사결정 지원 + 활용 시나리오 ─────
@@ -594,7 +590,7 @@ with left:
                      "일반국민": st.column_config.NumberColumn(format="%.1f"),
                      "일반국민과의 차이": st.column_config.NumberColumn("차이", format="%+.1f")})
     st.caption("차이 = 대상 집단 − 일반국민. 상대 수준(점)과 응답 비율(%p)은 단위가 달라 서로 비교하지 않습니다. "
-               "출처: " + ", ".join(dict.fromkeys(dds["출처"])))
+               "출처: " + ", ".join(dds["출처"].unique()))
 with right:
     st.markdown("**우선 조사할 사용자 특성**")
     st.markdown(md("\n".join(f"- {t}" for t in traits)))
@@ -669,7 +665,7 @@ tables = {
     f"STEP 02 · 계층별 {end}년": s2,
     f"STEP 03 · {device} 과업 (일반국민·{target3})": s3.drop(columns="과업"),
     f"STEP 04 · 고령층 {split}별": s4,
-    "STEP 05 · 역량과 AI 경험률 (집단별)": s5a.drop(columns="구분"),
+    "STEP 05 · AI 경험률과 기존 역량 (집단별)": s5a.drop(columns=["계층", "구분"]),
     f"STEP 05 · AI 비이용 이유 (일반국민·{target5})": reasons.drop(columns="이유"),
     f"STEP 06 · 설계 의사결정 지원 ({who} × {service})": dds,
     "전체 분석용 CSV (384행)": data,

@@ -101,6 +101,17 @@ def test_AI_숫자_카드가_CSV와_같다(target):
     assert f"{exp['일반국민']:.1f}%" in values and f"{exp[target]:.1f}%" in values
 
 
+def test_AI_경험률_막대는_CSV_값이고_역량이_높은_계층부터다():
+    at = run_app()
+    assert any("역량이 일반국민에 가까운 계층도 AI 경험률은 크게 낮다" in m.value for m in at.markdown)
+    label = [o for o in at.selectbox(key="table_choice").options if o.startswith("STEP 05 · AI 경험률")][0]
+    at.selectbox(key="table_choice").select(label).run()
+    shown = at.dataframe[-1].value
+    exp = DATA[DATA["dataset"] == "AI경험률"].set_index("group")["value"]
+    assert list(shown["group"]) == ["일반국민", "저소득층", "장애인", "농어민", "고령층"]   # 역량 94.1 > 77.0 > 72.4 > 56.2
+    assert all(shown["AI 경험률"].iloc[i] == exp[g] for i, g in enumerate(shown["group"]))
+
+
 def test_표는_차트와_같은_데이터를_보여준다():
     at = run_app(device="PC", target3="장애인")
     at.selectbox(key="table_choice").select("STEP 03 · PC 과업 (일반국민·장애인)").run()

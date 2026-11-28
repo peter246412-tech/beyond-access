@@ -15,7 +15,7 @@
 | 02 사용자 분석 | 누구에게 격차가 나타나는가? | 계층별 비교 (묶은 막대) |
 | 03 과업 분석 ★ | 어떤 과업에서 격차가 나타나는가? | PC·모바일 7개 과업 (가로 막대) |
 | 04 사용자 다양성 | 고령층은 하나의 집단인가? | 고령층 내부 연령·소득·성별 (묶은 막대) |
-| 05 인간–AI 상호작용 ★ | AI 시대에도 격차는 존재하는가? | 역량 × AI 경험률 (산점도), 비이용 이유 (가로 막대) |
+| 05 인간–AI 상호작용 ★ | AI 시대에도 격차는 존재하는가? | AI 경험률 (막대, 기존 역량 병기), 비이용 이유 (가로 막대) |
 | 06 설계 시사점 | 기술이 인간에게 적응하려면? | 설계 의사결정 지원, 활용 시나리오 |
 | 07 후속 검증 | 무엇을 검증해야 하는가? | 사용성 평가 지표 |
 
@@ -30,7 +30,7 @@
 ```bash
 python -m pip install -r requirements.txt
 python -m streamlit run app.py
-# 개발·검증(선택): python -m pip install -r requirements-dev.txt && python -m pytest tests -q   → 70 passed
+# 개발·검증(선택): python -m pip install -r requirements-dev.txt && python -m pytest tests -q   → 71 passed
 ```
 
 ## 문서
