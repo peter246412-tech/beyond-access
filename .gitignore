@@ -1,9 +1,17 @@
+# 가상환경·캐시
 .venv/
 __pycache__/
 .pytest_cache/
 .DS_Store
-.streamlit/secrets.toml
 
-# Streamlit agent skills
-.agents/skills/developing-with-streamlit
-.claude/skills/developing-with-streamlit
+# 비밀 정보 (이 프로젝트는 사용하지 않지만 실수 방지)
+.streamlit/secrets.toml
+.env
+
+# 개발 도구 폴더 (로컬 전용: Claude Code Skills 심볼릭 링크, 브라우저 자동화 임시 파일)
+.claude/
+.agents/
+.playwright-mcp/
+
+# 원본 보고서 PDF(100MB)는 저장소에 올리지 않고 NIA 링크로 안내합니다
+*.pdf

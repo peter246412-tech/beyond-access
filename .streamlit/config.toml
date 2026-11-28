@@ -1,9 +1,39 @@
-# 앱의 기본 색과 글꼴을 정하는 설정 파일입니다(코드가 아니라 설정).
-# 청록색(primaryColor)은 대시보드에서 '접근'을 뜻하는 색과 같습니다.
+# 앱의 색·글꼴·모서리를 정하는 설정 파일입니다(파이썬 코드가 아니라 설정).
+# CSS를 쓰지 않고 Streamlit 공식 테마 기능만으로 디자인을 맞췄습니다.
+# 색의 뜻(app.py의 COLORS와 같음): 청록 = 접근, 주황 = 역량·격차, 블루그레이 = 활용, 네이비 = 본문·비교 집단
+
 [theme]
 base = "light"
-primaryColor = "#0E9AA7"
+primaryColor = "#0F7C80"              # 청록(접근). 버튼·슬라이더 등 강조색
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F6F8"
-textColor = "#1F2933"
-font = "sans serif"
+secondaryBackgroundColor = "#F3F5F7"  # 입력창·코드 배경(밝은 회색)
+textColor = "#1B2A41"                 # 다크 네이비 본문
+borderColor = "#DCE1E7"
+linkColor = "#0F7C80"
+linkUnderline = false
+baseRadius = "small"                  # 둥근 모서리를 줄임(4px)
+showSidebarBorder = true
+
+# Markdown 색 글씨(:orange[...], :blue[...])도 차트와 같은 뜻으로 맞춤
+orangeColor = "#C8621B"               # 역량·격차
+blueColor = "#0F7C80"                 # 접근
+grayColor = "#6B7785"
+
+# 본문: Noto Sans KR, 제목: Noto Serif KR (Google Fonts, 한글·영문 모두 지원)
+font = "'Noto Sans KR':https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"
+headingFont = "'Noto Serif KR':https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap"
+headingFontSizes = ["2.5rem", "1.75rem", "1.3rem", "1.1rem", "1rem", "0.9rem"]
+headingFontWeights = [700, 700, 600, 600, 600, 600]
+baseFontSize = 16
+
+dataframeHeaderBackgroundColor = "#F3F5F7"
+
+[theme.sidebar]
+backgroundColor = "#F6F7F9"
+secondaryBackgroundColor = "#FFFFFF"
+
+[client]
+toolbarMode = "viewer"                # 발표·배포 화면에서 개발자 메뉴 숨김
+
+[browser]
+gatherUsageStats = false

@@ -1,0 +1,137 @@
+"""
+앱 기능 테스트 (Streamlit 공식 AppTest: 브라우저 없이 app.py를 실제로 실행하고 위젯을 조작합니다)
+실행: python -m pytest tests -q        (pytest는 개발용. 배포용 requirements.txt에는 넣지 않습니다)
+
+확인하는 것: 기본 핵심 수치, 기간·지표·계층·기기·고령층 기준·AI 계층 변경, 빈 선택,
+           화면 숫자와 CSV의 일치, 표(CSV 다운로드 내용)와 차트 데이터의 일치, 설계 의사결정 지원의 모든 조합
+"""
+from itertools import combinations
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from streamlit.testing.v1 import AppTest
+
+ROOT = Path(__file__).parent.parent
+APP = str(ROOT / "app.py")
+DATA = pd.read_csv(ROOT / "data" / "digital_divide_2025.csv")
+GROUPS4 = ["장애인", "고령층", "저소득층", "농어민"]
+OPTIONS = GROUPS4 + ["4대 계층 평균"]
+
+
+def run_app(**state):
+    """위젯 값을 session_state로 넣고 앱을 한 번 실행합니다."""
+    at = AppTest.from_file(APP, default_timeout=30)
+    for k, v in state.items():
+        at.session_state[k] = v
+    at.run()
+    assert not at.exception, at.exception
+    return at
+
+
+def rel(year, sector, group="4대 계층 평균"):
+    row = DATA[(DATA["dataset"] == "상대수준") & (DATA["year"] == year)
+               & (DATA["sector"] == sector) & (DATA["group"] == group)]
+    return row["value"].iloc[0]
+
+
+def test_기본_화면의_핵심_수치():
+    at = run_app()
+    m = [x.value for x in at.metric][:3]
+    assert m == ["96.6", "65.9", "30.7점"]
+    assert [x.delta for x in at.metric][:3] == ["+2.2", "+2.1", "+0.1"]
+
+
+@pytest.mark.parametrize("start,end", [(s, e) for s in range(2021, 2026) for e in range(s, 2026)])
+def test_모든_기간에서_핵심_수치가_CSV와_같다(start, end):
+    at = run_app(years=(start, end))
+    acc, comp = rel(end, "접근"), rel(end, "역량")
+    gap_s = rel(start, "접근") - rel(start, "역량")
+    assert at.metric[0].value == f"{acc:.1f}"
+    assert at.metric[1].value == f"{comp:.1f}"
+    assert at.metric[2].value == f"{acc - comp:.1f}점"
+    assert at.metric[2].delta == f"{(acc - comp) - gap_s:+.1f}"
+
+
+def test_원점수로_바꾸면_경고가_나온다():
+    at = run_app(measure="원점수 (100점 만점)")
+    assert any("활용 원점수는 2025년에" in w.value for w in at.warning)
+    at = run_app(measure="원점수 (100점 만점)", years=(2021, 2023))  # 2024→2025가 없으면 경고 없음
+    assert not any("활용 원점수는 2025년에" in w.value for w in at.warning)
+
+
+def test_계층을_모두_해제해도_앱이_멈추지_않는다():
+    at = run_app(groups=[])
+    assert any("하나 이상 고르면" in i.value for i in at.info)
+    assert len(at.metric) >= 3 + 4      # 다른 STEP의 숫자 카드도 그대로 나옴
+    assert any("기술이 인간에게 적응하려면?" in h.value for h in at.header)
+
+
+@pytest.mark.parametrize("k", [1, 2, 3, 4, 5])
+def test_계층_조합(k):
+    for groups in combinations(OPTIONS, k):
+        run_app(groups=list(groups))
+
+
+@pytest.mark.parametrize("device", ["모바일", "PC"])
+@pytest.mark.parametrize("target", OPTIONS)
+def test_과업_격차_설명이_CSV와_같다(device, target):
+    at = run_app(device=device, target3=target)
+    w = DATA[(DATA["dataset"] == "이용능력") & (DATA["sector"] == device)].pivot_table(
+        index="item", columns="group", values="value").drop("7개 항목 평균")
+    gap = (w["일반국민"] - w[target]).sort_values(ascending=False)
+    text = " ".join(m.value for m in at.markdown)
+    assert f"**{gap.index[0]}** {gap.iloc[0]:.1f}%p로 가장 크고" in text
+    assert f"**{gap.index[-1]}** {gap.iloc[-1]:.1f}%p로 가장 작습니다" in text
+
+
+@pytest.mark.parametrize("split", ["연령", "월가구소득", "성별"])
+def test_고령층_기준(split):
+    at = run_app(split=split)
+    comp = DATA[(DATA["dataset"] == "고령층내부") & (DATA["item"] == split) & (DATA["sector"] == "역량")]["value"]
+    text = " ".join(m.value for m in at.markdown)
+    assert f"**{comp.max() - comp.min():.1f}점**" in text
+
+
+@pytest.mark.parametrize("target", OPTIONS)
+def test_AI_숫자_카드가_CSV와_같다(target):
+    at = run_app(target5=target)
+    exp = DATA[DATA["dataset"] == "AI경험률"].set_index("group")["value"]
+    values = [m.value for m in at.metric]
+    assert f"{exp['일반국민']:.1f}%" in values and f"{exp[target]:.1f}%" in values
+
+
+def test_표는_차트와_같은_데이터를_보여준다():
+    at = run_app(device="PC", target3="장애인")
+    at.selectbox(key="table_choice").select("STEP 03 · PC 과업 (일반국민·장애인)").run()
+    shown = at.dataframe[-1].value
+    exp = DATA[(DATA["dataset"] == "이용능력") & (DATA["sector"] == "PC")
+               & DATA["group"].isin(["일반국민", "장애인"]) & (DATA["item"] != "7개 항목 평균")]
+    assert len(shown) == len(exp) == 14
+    assert sorted(shown["value"]) == sorted(exp["value"])
+
+
+def test_빈_선택의_표는_안내를_보여준다():
+    at = run_app(groups=[])
+    label = [o for o in at.selectbox(key="table_choice").options if o.startswith("STEP 02")][0]
+    at.selectbox(key="table_choice").select(label).run()
+    assert any("해당하는 데이터가 없습니다" in i.value for i in at.info)
+
+
+@pytest.mark.parametrize("service", ["모바일 앱", "PC·웹", "AI 서비스"])
+@pytest.mark.parametrize("who", OPTIONS)
+def test_설계_의사결정_지원_모든_조합(service, who):
+    at = run_app(dds_group=who, dds_service=service)
+    text = " ".join(m.value for m in at.markdown)
+    assert "HCI 설계 방향 (가설)" in text
+    # 표의 모든 숫자는 CSV 값 그대로여야 합니다(새 수치를 만들지 않음)
+    shown = [d.value for d in at.dataframe if "지표" in d.value.columns][0]
+    csv_values = set(DATA["value"].round(1)) | {100.0}
+    assert set(shown.iloc[:, 1].round(1)) <= csv_values and set(shown.iloc[:, 2].round(1)) <= csv_values
+
+
+def test_설계_문장은_데이터의_모든_항목에_있다():
+    from design_guide import DIRECTIONS
+    items = set(DATA[DATA["dataset"] == "이용능력"]["item"]) - {"7개 항목 평균"}
+    items |= set(DATA[DATA["dataset"] == "AI비이용이유"]["item"])
+    assert items <= set(DIRECTIONS), items - set(DIRECTIONS)
