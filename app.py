@@ -578,6 +578,7 @@ with right:
     show(style(fig5, "", "응답 비율(%) · AI 비이용자 중", height=420, legend=True))
 
 top_t = reasons_wide[target5].idxmax()
+top_elder = reasons_wide["고령층"].idxmax()   # 고령층이 가장 많이 고른 이유(선택과 상관없이 항상 표시)
 
 
 def excess_text(group, n=2):
@@ -593,10 +594,13 @@ evidence(
     f"AI를 쓰지 않는 이유로 일반국민보다 더 많이 고른 것은 **{hi}은 비용·기기**({excess_text(hi)}), "
     f"**고령층은 쓰는 법·어려움**({excess_text('고령층')})입니다. {hi}은 다루는 능력(역량)이 "
     f"{comp25[hi]:.1f}로 일반국민에 가깝지만 AI 경험률은 {ai_exp[hi]:.1f}%입니다(일반국민 {ai_exp['일반국민']:.1f}%). "
-    f"'이용방법이 어려워서'는 일반국민도 {reasons_wide.loc[HARD, '일반국민']:.1f}%가 골랐고, {target5}에서 가장 많이 "
-    f"고른 이유는 '{top_t}' ({reasons_wide.loc[top_t, target5]:.1f}%)입니다.",
-    f"AI 장벽은 한 종류가 아닐 수 있습니다. {hi}에서는 비용·기기처럼 STEP 01에서 거의 해결된 '접근' 문제가 "
-    "AI에서 다시 나타날 가능성이 있습니다. 고령층에서는 AI가 무엇을 하는지에 대한 정신 모형, 발견 가능성·학습 "
+    f"'이용방법이 어려워서'는 일반국민도 {reasons_wide.loc[HARD, '일반국민']:.1f}%가 골랐습니다. "
+    f"고령층이 가장 많이 고른 이유는 '{top_elder}' ({reasons_wide.loc[top_elder, '고령층']:.1f}%, "
+    f"일반국민 {reasons_wide.loc[top_elder, '일반국민']:.1f}%)입니다."
+    + ("" if target5 == "고령층" else
+       f" {target5}에서 가장 많이 고른 이유는 '{top_t}' ({reasons_wide.loc[top_t, target5]:.1f}%)입니다."),
+    f"2025년 기준 AI 이용에도 격차가 있으며, 그 장벽은 한 종류가 아닐 수 있습니다. {hi}에서는 STEP 01에서 거의 "
+    "해결된 것으로 보이는 '접근' 문제(비용·기기)가 AI 이용에서는 장벽으로 나타날 가능성이 있습니다. 고령층에서는 AI가 무엇을 하는지에 대한 정신 모형, 발견 가능성·학습 "
     "용이성의 문제일 가능성이 있습니다(Norman, 2013; Nielsen, 1993). 두 계층 모두 '필요성이 없어서'가 가장 많아, "
     "가치를 알리는 첫 이용(온보딩)도 함께 봐야 합니다.",
     "장벽의 종류에 맞춘 개입이 효과가 다르다. 고령층 비이용자에게는 활용 예시와 추천 질문을 보여 주는 온보딩이 "
@@ -673,6 +677,8 @@ SUMMARY = [
     ("설계 가설", "가설 · 검증 전", DIRECTIONS[top_item][0]),
     ("검증 방법", "후속 연구 계획", "현재 화면과 가설 적용 화면 비교 · 과업 성공률, 수행 시간, 오류 횟수, 주관적 난이도"),
 ]
+# 이 대시보드가 데이터에서 설계 검증까지 이어 가는 흐름(발표 내용과 같은 순서, 계산 없음)
+st.html('<p class="ba-flow">공공데이터 → 문제 발견 → HCI 해석 → 설계 가설 → 사용자 테스트</p>')
 for col, (head, kind, body) in zip(st.columns(4, gap="small"), SUMMARY):
     with col.container(key=f"dds-sum-{head}", height="stretch"):   # 4칸 높이를 가지런히
         st.caption(f"{head} · {kind}")

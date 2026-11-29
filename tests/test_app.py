@@ -165,6 +165,27 @@ def test_AI_장벽_종류_문장은_CSV로_계산한_값이다():
     assert "'① 가격/요금이 비싸서'(+8.5%p)" in text and "'⑤ 이용방법이 어려워서'(+9.9%p)" in text
 
 
+def test_STEP05_관찰한_사실에_고령층_최다_이유가_있고_시간_변화를_단정하지_않는다():
+    r = DATA[DATA["dataset"] == "AI비이용이유"].pivot_table(index="item", columns="group", values="value")
+    top = r["고령층"].idxmax()
+    expected = f"고령층이 가장 많이 고른 이유는 '{top}' ({r.loc[top, '고령층']:.1f}%, 일반국민 {r.loc[top, '일반국민']:.1f}%)"
+    for target in ["고령층", "저소득층"]:          # 비교 계층을 바꿔도 고령층 문장은 남는다
+        at = run_app()
+        at.selectbox(key="target5").select(target).run()
+        obs5 = [m.value for m in at.markdown if m.value.startswith("**관찰한 사실**") and "AI 경험률" in m.value][0]
+        assert expected in obs5 and "61.6%" in obs5
+    text = " ".join(m.value for m in at.markdown)
+    for phrase in ["다시 나타", "새로 생", "커졌", "다시 생"]:
+        assert phrase not in text
+    assert "2025년 기준 AI 이용에도 격차가 있" in text
+
+
+def test_STEP06_요약_위에_흐름_한_줄이_있다():
+    at = run_app()
+    flows = [h.value for h in at.get("html") if "ba-flow" in h.value]
+    assert flows and "공공데이터 → 문제 발견 → HCI 해석 → 설계 가설 → 사용자 테스트" in flows[0]
+
+
 def test_표는_차트와_같은_데이터를_보여준다():
     at = run_app(device="PC", target3="장애인")
     at.selectbox(key="table_choice").select("STEP 03 · PC 과업 (일반국민·장애인)").run()

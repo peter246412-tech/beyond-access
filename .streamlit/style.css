@@ -148,3 +148,6 @@ p, li, td, th, h1, h2, h3, h4, h5 {
 .ba-step-no { color: #00756D; border-top: 1px solid #D5DDE5; padding-top: 2.2rem; }
 /* 한 줄 핵심 메시지: 제목(세리프)과 구분되도록 본문 글꼴 굵게 */
 [data-testid="stMarkdownContainer"] h4 { font-family: "Pretendard", sans-serif !important; font-weight: 600; color: #1B2A41; }
+
+/* 12-5. STEP 06 흐름 한 줄: 작은 청록 글씨(#00756D, 회색 바탕 #F2F5F8 대비 5.1:1 이상) */
+.ba-flow { color: #00756D; font-size: 0.9rem; font-weight: 600; margin: 0.25rem 0 0; }
