@@ -34,7 +34,7 @@ st.html(Path(__file__).parent / ".streamlit" / "style.css")
 # 세 색은 dataviz 검증 스크립트(validate_palette.js)로 색각이상에서도 구분되는지 확인한 값입니다.
 COLORS = {"접근": "#008C82", "활용": "#4C5FD5", "역량": "#D9622B"}  # 청록·블루·주황
 GAP_TEXT = "#B4561A"     # '격차' 글씨(주황보다 진하게 해서 흰 배경에서도 잘 읽히게)
-BASE = "#A9B2BD"         # 일반국민(비교 기준) = 회색
+BASE = "#8B95A3"         # 일반국민(비교 기준) = 회색 (흰 배경 대비 3.03:1, 그래픽 기준 3:1 통과)
 FOCUS = "#1B2A41"        # 지금 비교하는 계층 = 네이비
 OTHER = "#D3D9E0"        # 그 밖의 계층 = 옅은 회색
 NAVY, MUTED, GRID = "#1B2A41", "#6B7785", "#EDF0F3"
@@ -62,7 +62,9 @@ def style(fig, y_title="", x_title="", height=420, legend=False, right=8):
                       xaxis_title=x_title, yaxis_title=y_title,
                       margin=dict(l=8, r=right, t=40 if legend else 16, b=8),
                       showlegend=legend, legend=LEGEND,
-                      hoverlabel=dict(font_family=FONT, bgcolor="white"))
+                      hoverlabel=dict(font_family=FONT, bgcolor="white"),
+                      # [수업 밖] dataviz 규격: 막대 끝을 4px 둥글게, 막대 사이에 간격을 두어 두께를 줄임
+                      barcornerradius=4, bargap=0.3, bargroupgap=0.06)
     fig.update_xaxes(ticks="", linecolor="#C9D0D8", title_font_color=MUTED)
     fig.update_yaxes(ticks="", linecolor="#C9D0D8", gridcolor=GRID, showgrid=True,
                      title_font_color=MUTED)
@@ -209,13 +211,14 @@ s_row, e_row = avg.loc[start], avg.loc[end]
 gap_s = s_row["접근"] - s_row["역량"]
 gap_e = e_row["접근"] - e_row["역량"]
 
-st.html('<p class="ba-identity">공공데이터 기반 인간 중심 서비스 설계 의사결정 지원 대시보드'
-        '<a class="ba-cta" href="#step6">STEP 06 설계 의사결정 지원 바로가기</a></p>')
-st.title("기술은 왜 인간에게 적응을 요구하는가?", anchor=False)
-st.markdown("### :gray[접근 이후에 남는 격차: 공공데이터로 본 디지털·AI 이용 장벽]")
-
-# 첫 화면의 핵심 그림: 접근과 다루는 능력(역량) 사이의 간격을 0~100 눈금 위에 보여 줍니다(숫자는 CSV에서 계산).
-st.html(hero_gauge(e_row["접근"], e_row["역량"], end))
+# 히어로: 정체성 문구·바로가기·제목·부제·눈금을 하나의 네이비 판으로 묶습니다(모양은 style.css 12-1).
+with st.container(key="hero"):
+    st.html('<p class="ba-identity">공공데이터 기반 인간 중심 서비스 설계 의사결정 지원 대시보드'
+            '<a class="ba-cta" href="#step6">STEP 06 설계 의사결정 지원 바로가기</a></p>')
+    st.title("기술은 왜 인간에게 적응을 요구하는가?", anchor=False)
+    st.markdown("### :gray[접근 이후에 남는 격차: 공공데이터로 본 디지털·AI 이용 장벽]")
+    # 첫 화면의 핵심 그림: 접근과 다루는 능력(역량) 사이의 간격을 0~100 눈금 위에 보여 줍니다(숫자는 CSV에서 계산).
+    st.html(hero_gauge(e_row["접근"], e_row["역량"], end))
 
 # [수업 밖] st.container(horizontal=True): 숫자를 가로로 놓고, 화면이 좁으면 다음 줄로 넘깁니다(숫자 잘림 방지).
 with st.container(horizontal=True):
@@ -294,7 +297,7 @@ v0 = s1[s1["year"] == start].set_index("sector")["value"]  # 첫 연도 값
 fig1 = px.line(s1, x="year", y="value", color="sector", markers=True,
                color_discrete_map=COLORS, category_orders={"sector": SECTORS},
                labels={"year": "연도", "value": unit1, "sector": "부문"})
-fig1.update_traces(line_width=3, marker_size=9)
+fig1.update_traces(line_width=2, marker_size=9)   # dataviz: 선 2px, 점 8px 이상
 if ds1 == "상대수준":
     fig1.add_hline(y=100, line_dash="dot", line_color=MUTED,
                    annotation_text="일반국민 = 100", annotation_position="top left",
@@ -387,7 +390,7 @@ with st.expander(f"계층별 연도 추이 자세히 보기 ({start}–{end}년)
     else:
         fig2b = px.line(trend2, x="year", y="value", color="group", symbol="group", markers=True,
                         color_discrete_map=GROUP_COLORS, labels={"year": "연도", "value": "일반국민 = 100"})
-        fig2b.update_traces(line_width=2.5, marker_size=8)
+        fig2b.update_traces(line_width=2, marker_size=8)
         for g, v in trend2[trend2["year"] == end].set_index("group")["value"].items():
             fig2b.add_annotation(x=end, y=v, showarrow=False, xanchor="left", xshift=10,
                                  text=f"<span style='color:{GROUP_COLORS[g]}'>●</span> {g} {v:.1f}",

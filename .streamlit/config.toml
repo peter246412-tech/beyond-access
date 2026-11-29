@@ -5,8 +5,8 @@
 [theme]
 base = "light"
 primaryColor = "#0F7C80"              # 청록(접근). 버튼·슬라이더 등 강조색
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F3F5F7"  # 입력창·코드 배경(밝은 회색)
+backgroundColor = "#F2F5F8"
+secondaryBackgroundColor = "#E6ECF1"
 textColor = "#1B2A41"                 # 다크 네이비 본문
 borderColor = "#DCE1E7"
 linkColor = "#0F7C80"
@@ -22,15 +22,20 @@ grayColor = "#6B7785"
 # 본문: Pretendard, 제목: Noto Serif KR. 웹폰트 파일은 .streamlit/style.css의 @import로 불러옵니다.
 font = "Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
 headingFont = "'Noto Serif KR', 'AppleMyungjo', serif"
-headingFontSizes = ["2.5rem", "1.75rem", "1.3rem", "1.1rem", "1rem", "0.9rem"]
+headingFontSizes = ["2.75rem", "2.1rem", "1.35rem", "1.15rem", "1rem", "0.9rem"]
 headingFontWeights = [700, 700, 600, 600, 600, 600]
 baseFontSize = 16
 
 dataframeHeaderBackgroundColor = "#F3F5F7"
 
+# 디자인 "밤하늘 안내판": 페이지는 밝은 회색(#F2F5F8), 사이드바는 네이비. 글자는 모두 4.5:1 이상
 [theme.sidebar]
-backgroundColor = "#F6F7F9"
-secondaryBackgroundColor = "#FFFFFF"
+backgroundColor = "#10263A"
+secondaryBackgroundColor = "#1A3550"
+textColor = "#E8EEF3"
+primaryColor = "#7FD8CE"
+linkColor = "#7FD8CE"
+borderColor = "#2C4660"
 
 [client]
 toolbarMode = "viewer"                # 발표·배포 화면에서 개발자 메뉴 숨김
