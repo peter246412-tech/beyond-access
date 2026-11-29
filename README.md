@@ -30,12 +30,13 @@
 ```bash
 python -m pip install -r requirements.txt
 python -m streamlit run app.py
-# 개발·검증(선택): python -m pip install -r requirements-dev.txt && python -m pytest tests -q   → 71 passed
+# 개발·검증(선택): python -m pip install -r requirements-dev.txt && python -m pytest tests -q   → 72 passed
 ```
 
 ## 문서
 - `docs/01` 데이터 출처·검증 기록 · `docs/02` 작업 기록 · `docs/03` 코드 작동 원리
-- `docs/04` 분석 해설, 4분 발표 대본, 예상 질문 · `docs/screenshots` 개선 전후 화면
+- `docs/04` 분석 해설, 4분 발표 대본, 예상 질문 · `docs/05` 테스트 결과서 · `docs/06` 배포 체크리스트
+- `docs/screenshots` 개선 전후 화면(`before`/`after`, 디자인 `design_before`/`design_after`)
 
 ## AI 사용 내역
 ChatGPT(초기 주제 탐색·수치 조사), Claude(수치 판독·대조, 코드 작성, 디자인 개선, 문헌 서지 확인, 브라우저 테스트). 모든 수치는 원문 쪽수로 확인할 수 있습니다.

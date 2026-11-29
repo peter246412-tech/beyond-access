@@ -112,6 +112,19 @@ def test_AI_경험률_막대는_CSV_값이고_역량이_높은_계층부터다()
     assert all(shown["AI 경험률"].iloc[i] == exp[g] for i, g in enumerate(shown["group"]))
 
 
+def test_AI_장벽_종류_문장은_CSV로_계산한_값이다():
+    at = run_app()
+    text = " ".join(m.value for m in at.markdown)
+    r = DATA[DATA["dataset"] == "AI비이용이유"].pivot_table(index="item", columns="group", values="value")
+    for g in ["저소득층", "고령층"]:
+        ex = (r[g] - r["일반국민"]).sort_values(ascending=False)
+        ex = ex[ex > 0].head(2)
+        expected = ", ".join(f"'{k}'(+{v:.1f}%p)" for k, v in ex.items())
+        assert f"{g}에서 {expected}" in text
+    # 저소득층은 비용·기기, 고령층은 어려움·모름 (보고서 그림 7 기준 사실 확인)
+    assert "'① 가격/요금이 비싸서'(+8.5%p)" in text and "'⑤ 이용방법이 어려워서'(+9.9%p)" in text
+
+
 def test_표는_차트와_같은_데이터를_보여준다():
     at = run_app(device="PC", target3="장애인")
     at.selectbox(key="table_choice").select("STEP 03 · PC 과업 (일반국민·장애인)").run()
