@@ -187,9 +187,20 @@ def build_plan(data, group, service):
             rows.append((f"미이용 이유: {r}", wide.loc[r, group], wide.loc[r, "일반국민"], "% (비이용자 중)",
                          "STEP 05 · 부록1 그림 7 (p.299)"))
 
+        def fill_tag(r, why):
+            """'순위로 채움' 항목 표시: 일반국민보다 많이 고르지 않았지만 그 집단 안 순위로 넣은 이유."""
+            if why == "더 많이":
+                return ""
+            compare = "일반국민과 같음" if excess[r] == 0 else "일반국민보다 적게 고름"
+            return f"[{compare} · {group} 안 {rank[r]}위로 포함] "
+
         def basis(r, why="더 많이"):
-            tail = (f"일반국민보다 {f1(excess[r])}%p 더 많음" if why == "더 많이"
-                    else f"{group}에서 {rank[r]}위, 일반국민보다 많지는 않음")
+            if why == "더 많이":
+                tail = f"일반국민보다 {f1(excess[r])}%p 더 많음"
+            elif excess[r] == 0:
+                tail = f"일반국민과 같음, {group} 안 {rank[r]}위로 포함"
+            else:
+                tail = f"일반국민보다 {f1(-excess[r])}%p 적게 고름, {group} 안 {rank[r]}위로 포함"
             return (f"STEP 05, 미이용 이유 '{R.SHORT[r]}', {group} {f1(wide.loc[r, group])}% / "
                     f"일반국민 {f1(wide.loc[r, '일반국민'])}% ({tail})")
 
@@ -202,10 +213,10 @@ def build_plan(data, group, service):
                         f"STEP 05, {group}의 미이용 이유 (아래 3번의 근거와 같음)"))
         # 3. 테스트 과업
         for r, why in picked:
-            s3.append(entry(PROPOSAL, R.AI_TEST_TASKS[r], basis(r, why)))
+            s3.append(entry(PROPOSAL, fill_tag(r, why) + R.AI_TEST_TASKS[r], basis(r, why)))
         # 4. 인터뷰: 고른 이유마다 하나 + '필요성 부족'은 항상
         for r, why in picked:
-            s4.append(entry(PROPOSAL, R.REASON_QUESTIONS[r], basis(r, why)))
+            s4.append(entry(PROPOSAL, fill_tag(r, why) + R.REASON_QUESTIONS[r], basis(r, why)))
         if R.NEED not in plan["focus"]:
             s4.append(entry(PROPOSAL, R.REASON_QUESTIONS[R.NEED],
                             f"STEP 05, 미이용 이유 '필요성 부족', {group} {f1(wide.loc[R.NEED, group])}% "
@@ -213,7 +224,7 @@ def build_plan(data, group, service):
         # 5. 가설
         for r, why in picked[:R.N_HYPOTHESES]:
             direction, theory, question = DIRECTIONS[r]
-            s5.append(entry(HYPOTHESIS, R.HYPOTHESIS_TEMPLATE["AI"].format(direction=direction, short=R.SHORT[r],
+            s5.append(entry(HYPOTHESIS, fill_tag(r, why) + R.HYPOTHESIS_TEMPLATE["AI"].format(direction=direction, short=R.SHORT[r],
                                                                            question=question),
                             f"{basis(r, why)} · 이론 근거: {theory}"))
         s6_close = None

@@ -210,6 +210,25 @@ def test_장애인은_1위가_잘_몰라서이고_필요성_부족은_3위다():
     assert "1위는 '잘 몰라서'(48.4%), 필요성 부족은 3위(42.3%)" in facts
 
 
+@pytest.mark.parametrize("group", R.GROUPS)
+def test_순위로_채운_이유는_일반국민보다_적게_고름을_표시한다(group, apps):
+    w = DATA[DATA["dataset"] == "AI비이용이유"].pivot_table(index="item", columns="group", values="value")
+    ex = (w[group] - w["일반국민"]).round(1)
+    rank = w[group].rank(ascending=False, method="min").astype(int)
+    plan = P.build_plan(DATA, group, "AI")
+    for n, source in [(3, R.AI_TEST_TASKS), (4, R.REASON_QUESTIONS)]:
+        for item in plan["focus"]:
+            line = [i for i in items_of(plan, n) if source[item] in i["text"]][0]
+            tag = f"[일반국민보다 적게 고름 · {group} 안 {rank[item]}위로 포함]"
+            if ex[item] > 0:                                    # 더 많이 고른 이유: 표시 없음
+                assert "포함]" not in line["text"] and "더 많음" in line["basis"]
+            else:                                               # 순위로 채운 이유: 본문 앞 표시 + 근거에 차이
+                assert line["text"].startswith(tag) and f"{-ex[item]:.1f}%p 적게 고름" in line["basis"]
+    _, f = apps[(group, "AI")]
+    assert f.content.decode("utf-8").count("적게 고름 · ") == sum(
+        ex[r] <= 0 for r in plan["focus"]) * 2 + sum(ex[r] <= 0 for r in plan["focus"][:2])   # 과업·질문 + 가설
+
+
 def test_집단별로_다른_장벽에_맞춰_과업이_달라진다():
     elder = P.build_plan(DATA, "고령층", "AI")["focus"][:2]
     low = P.build_plan(DATA, "저소득층", "AI")["focus"][:2]
