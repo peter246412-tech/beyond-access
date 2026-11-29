@@ -120,6 +120,19 @@ def test_첫_화면에_정체성_문구와_STEP06_바로가기가_있다():
     assert any(h.value == "설계 의사결정 지원: 기술이 인간에게 적응하려면?" for h in at.header)
 
 
+def test_화면에_영어_라벨이_없고_해석은_펼쳐보기에_있다():
+    at = run_app()
+    shown = " ".join([m.value for m in at.markdown] + [c.value for c in at.caption] + [h.value for h in at.header])
+    for eng in ["Observed Evidence", "HCI Interpretation", "Design Hypothesis", "Problem Identification",
+                "Task Analysis", "User Analysis", "User Diversity", "Future Evaluation", "Design Decision Support"]:
+        assert eng not in shown, eng
+    # AppTest는 아이콘이 붙은 펼쳐보기를 'status' 종류로 분류하므로 두 목록을 함께 봅니다.
+    labels = [e.label for e in at.expander] + [s.label for s in at.status]
+    assert labels.count("해석·가설·한계 보기") == 5                       # STEP 01–05
+    assert "조사 정보와 읽는 법" in labels and "측정 지표와 연구 설계 보기" in labels
+    assert any(l.startswith("활용 시나리오와 화면 시안 보기") for l in labels)
+
+
 def test_사용자_카드_3개가_있다():
     at = run_app()
     text = " ".join(m.value for m in at.markdown)
@@ -139,11 +152,15 @@ def test_AI_장벽_종류_문장은_CSV로_계산한_값이다():
     at = run_app()
     text = " ".join(m.value for m in at.markdown)
     r = DATA[DATA["dataset"] == "AI비이용이유"].pivot_table(index="item", columns="group", values="value")
+    label = {"저소득층": "**저소득층은 비용·기기**", "고령층": "**고령층은 쓰는 법·어려움**"}
     for g in ["저소득층", "고령층"]:
         ex = (r[g] - r["일반국민"]).sort_values(ascending=False)
         ex = ex[ex > 0].head(2)
         expected = ", ".join(f"'{k}'(+{v:.1f}%p)" for k, v in ex.items())
-        assert f"{g}에서 {expected}" in text
+        assert f"{label[g]}({expected})" in text
+    # STEP 05 '관찰한 사실'의 첫 문장이 장벽 종류 비교로 시작한다
+    obs5 = [m.value for m in at.markdown if m.value.startswith("**관찰한 사실**") and "AI 경험률" in m.value][0]
+    assert obs5.split("\n\n", 1)[1].startswith("AI를 쓰지 않는 이유로 일반국민보다 더 많이 고른 것은 **저소득층은 비용·기기**")
     # 저소득층은 비용·기기, 고령층은 어려움·모름 (보고서 그림 7 기준 사실 확인)
     assert "'① 가격/요금이 비싸서'(+8.5%p)" in text and "'⑤ 이용방법이 어려워서'(+9.9%p)" in text
 

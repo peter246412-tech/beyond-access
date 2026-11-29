@@ -91,38 +91,35 @@ STEP_NAMES = {"01": "문제 발견", "02": "사용자 분석", "03": "과업 분
               "05": "인간–AI 상호작용", "06": "설계 의사결정 지원", "07": "후속 검증"}
 
 
-def step_intro(no, eng, title, anchor, message, scope, badge=""):
-    """STEP 머리: 큰 번호 → 질문(제목) → 단계 이름·자료 범위 → 핵심 메시지. 모든 STEP을 같은 모양으로 씁니다.
+def step_intro(no, title, anchor, message, scope, badge=""):
+    """STEP 머리: 큰 번호 → 질문(제목) → 단계 이름·자료 범위 → 한 줄 핵심 메시지. 모든 STEP을 같은 모양으로 씁니다.
     badge를 주면 번호 옆에 표시합니다(STEP 06 '핵심 기능')."""
     st.space("large")
     # [수업 밖] 번호는 실제 분석 순서라 크게 씁니다. 모양은 style.css 6번의 'ba-step-no'.
     tag = f'<span class="ba-step-badge">{badge}</span>' if badge else ""
     st.html(f'<p class="ba-step-no">{no}{tag}</p>')
     st.header(title, anchor=anchor)
-    st.caption(f"{STEP_NAMES[no]} ({eng}), {scope}")
+    st.caption(f"{STEP_NAMES[no]}, {scope}")
     st.markdown(f"#### {message}")
 
 
 def evidence(no, observed, interpretation, hypothesis, decision, verify):
-    """근거 상자. 관찰한 사실과 해석·가설을 섞지 않도록 모든 STEP에서 같은 세 칸으로 나눕니다.
+    """근거 상자. 화면에는 '관찰한 사실'과 '이 결과로 정할 수 있는 것'만 보이고,
+    이론 해석·설계 가설·한계는 펼쳐보기 하나에 넣습니다(내용은 그대로, 위치만 접음).
     칸 위쪽 선 모양으로 근거의 종류를 구분합니다: 실선 = 관찰, 점선 = 해석, 파선 = 가설(style.css 7번)."""
-    e1, e2, e3 = st.columns(3, gap="large")
     # [수업 밖] container(key=...)를 주면 Streamlit이 'st-key-…' 이름표를 붙여, CSS가 이 칸만 꾸밀 수 있습니다.
-    with e1.container(key=f"ev-obs-{no}"):
-        st.markdown(f"**관찰한 사실** (Observed Evidence)  \n:gray[조사 데이터에서 관찰된 사실]\n\n{md(observed)}")
-    with e2.container(key=f"ev-int-{no}"):
-        # 긴 이론 설명은 첫 문장만 보여 주고, 나머지는 펼쳐 보게 합니다('다. '에서 나눔).
-        head, sep, rest = interpretation.partition("다. ")
-        st.markdown(f"**이론 해석** (HCI Interpretation)  \n:gray[이론에 근거한 해석 가능성]\n\n{head}{sep.strip()}")
-        if rest:
-            with st.expander("이론 해석 자세히"):
-                st.markdown(rest)
-    with e3.container(key=f"ev-hyp-{no}"):
-        st.markdown(f"**설계 가설** (Design Hypothesis)  \n:gray[검증이 필요한 설계 가설]\n\n{hypothesis}")
-    # [수업 밖] key를 준 container에 style.css 8번의 강조 상자 모양을 입힙니다.
+    with st.container(key=f"ev-obs-{no}"):
+        st.markdown(f"**관찰한 사실** :gray[조사 데이터에서 확인한 내용]\n\n{md(observed)}")
+    # key를 준 container에 style.css 8번의 청록 강조 상자 모양을 입힙니다.
     with st.container(key=f"decision-{no}"):
         st.markdown(f":material/check_circle: **이 결과로 정할 수 있는 것**  \n{decision}")
-    st.caption(f"한계: {verify}")
+    with st.expander("해석·가설·한계 보기", icon=":material/menu_book:"):
+        e2, e3 = st.columns(2, gap="large")
+        with e2.container(key=f"ev-int-{no}"):
+            st.markdown(f"**이론 해석** :gray[이론에 근거한 해석 가능성]\n\n{interpretation}")
+        with e3.container(key=f"ev-hyp-{no}"):
+            st.markdown(f"**설계 가설** :gray[검증이 필요한 가설]\n\n{hypothesis}")
+        st.caption(f"한계: {verify}")
 
 
 def hero_gauge(acc, comp, year):
@@ -132,12 +129,12 @@ def hero_gauge(acc, comp, year):
     ticks = "".join(f'<span class="ba-tick" style="left:{t}%">{t}</span>' for t in range(0, 101, 10))
     return f"""
 <figure class="ba-gauge" role="img"
-  aria-label="{year}년 일반국민을 100으로 둘 때 4대 정보취약계층의 접근 수준 {acc:.1f}, 역량 수준 {comp:.1f}, 두 지표의 차이 {gap:.1f}점">
+  aria-label="{year}년 일반국민을 100으로 둘 때 4대 정보취약계층의 접근 수준 {acc:.1f}, 다루는 능력(역량) 수준 {comp:.1f}, 두 지표의 차이 {gap:.1f}점">
   <p class="ba-gauge-title">{year}년, 일반국민을 100으로 둘 때 4대 정보취약계층의 수준</p>
   <div class="ba-scale">
     <div class="ba-track"></div>
     {ticks}
-    <div class="ba-label" style="left:{comp:.1f}%">역량<b>{comp:.1f}</b></div>
+    <div class="ba-label" style="left:{comp:.1f}%">다루는 능력(역량)<b>{comp:.1f}</b></div>
     <div class="ba-label" style="left:{acc:.1f}%">접근<b>{acc:.1f}</b></div>
     <div class="ba-dot ba-dot--comp" style="left:{comp:.1f}%"></div>
     <div class="ba-dot ba-dot--acc" style="left:{acc:.1f}%"></div>
@@ -194,8 +191,7 @@ with st.sidebar:
     st.caption(":material/info: 첫 화면의 핵심 수치와 STEP 01·02에 적용됩니다. "
                "STEP 03 이후는 2025년 한 해 자료입니다.")
     st.markdown("**목차**")
-    st.markdown("[한눈에 보기](#overview)  \n"
-                "[STEP 01 문제 발견](#step1)  \n"
+    st.markdown("[STEP 01 문제 발견](#step1)  \n"
                 "[STEP 02 사용자 분석](#step2)  \n"
                 "[STEP 03 과업 분석](#step3) :orange-badge[핵심]  \n"
                 "[STEP 04 사용자 다양성](#step4)  \n"
@@ -217,30 +213,21 @@ st.html('<p class="ba-identity">공공데이터 기반 인간 중심 서비스 �
         '<a class="ba-cta" href="#step6">STEP 06 설계 의사결정 지원 바로가기</a></p>')
 st.title("기술은 왜 인간에게 적응을 요구하는가?", anchor=False)
 st.markdown("### :gray[디지털 정보격차와 AI 활용 장벽에 대한 인지과학적 고찰]")
-st.markdown("> **연구 질문** · 디지털 기술의 이용 역량 격차는 어떤 사용자 집단과 과업에서 나타나며, "
-            "이러한 결과는 인간 중심 기술 설계에 어떤 시사점을 제공하는가?")
 
-# 첫 화면의 핵심 그림: 접근과 역량 사이의 간격을 0~100 눈금 위에 보여 줍니다(숫자는 CSV에서 계산).
+# 첫 화면의 핵심 그림: 접근과 다루는 능력(역량) 사이의 간격을 0~100 눈금 위에 보여 줍니다(숫자는 CSV에서 계산).
 st.html(hero_gauge(e_row["접근"], e_row["역량"], end))
 
 # [수업 밖] st.container(horizontal=True): 숫자를 가로로 놓고, 화면이 좁으면 다음 줄로 넘깁니다(숫자 잘림 방지).
 with st.container(horizontal=True):
-    st.metric(f"접근 수준 · {end}", f"{e_row['접근']:.1f}", f"{e_row['접근'] - s_row['접근']:+.1f}",
+    st.metric(f"접근 · {end}", f"{e_row['접근']:.1f}", f"{e_row['접근'] - s_row['접근']:+.1f}",
               width=180,
-              help="기기 보유·인터넷 상시 접속. 일반국민 = 100으로 둔 4대 정보취약계층 평균의 상대 수준")
-    st.metric(f"역량 수준 · {end}", f"{e_row['역량']:.1f}", f"{e_row['역량'] - s_row['역량']:+.1f}",
+              help="기기 보유·인터넷 상시 접속. 4대 정보취약계층 평균, 일반국민 = 100 기준")
+    st.metric(f"다루는 능력(역량) · {end}", f"{e_row['역량']:.1f}", f"{e_row['역량'] - s_row['역량']:+.1f}",
               width=180,
-              help="PC·모바일 기기를 다루는 능력. 일반국민 = 100으로 둔 상대 수준")
-    st.metric("접근과 역량의 차이", f"{gap_e:.1f}점", f"{gap_e - gap_s:+.1f}",
+              help="PC·모바일 기기를 다루는 능력. 4대 정보취약계층 평균, 일반국민 = 100 기준")
+    st.metric("차이 (접근 − 역량)", f"{gap_e:.1f}점", f"{gap_e - gap_s:+.1f}",
               delta_color="off", width=180,
-              help="두 상대 지표 사이의 점수 차이입니다. '접근할 수 있는 사람 중 못 쓰는 사람의 비율'이 아닙니다.")
-st.markdown(
-    f"**핵심 발견** {end}년 4대 정보취약계층의 접근 수준은 일반국민의 **{e_row['접근']:.1f}%** 수준이지만, "
-    f"역량은 **{e_row['역량']:.1f}%** 수준에 머뭅니다. 두 지표의 차이는 "
-    f":orange[**{gap_e:.1f}점**]으로, {start}년({gap_s:.1f}점)과 비교해 {change_phrase(gap_e - gap_s)}.")
-st.caption(f"숫자 아래 작은 숫자는 {start}년 대비 변화 ·단위: 일반국민 = 100으로 둔 상대 수준 · "
-           "4대 정보취약계층 = 장애인, 고령층(만 55세 이상), 저소득층(기초생활수급자), 농어민 · "
-           "조사 대상 15,000명, 2025년 10–12월 대면 면접 · " + SOURCE)
+              help="두 지표 사이의 점수 차이입니다. '접근할 수 있는 사람 중 못 쓰는 사람의 비율'이 아닙니다.")
 
 # 누가, 무엇을 위해 쓰는가: 핵심 사용자 3명의 목적과 얻는 결과(사용 예시이며 조사 데이터가 아님)
 st.subheader("누가 이 데이터로 무엇을 결정하는가", anchor="users")
@@ -262,33 +249,42 @@ for col, (role, goal, gets, where) in zip(st.columns(3, gap="medium"), PERSONAS)
 st.html('<a class="ba-cta ba-cta--block" href="#step6">STEP 06 설계 의사결정 지원에서 대상 집단과 서비스를 골라 보기</a>')
 st.caption("보조 사용자: 디지털 포용 정책 담당자 · 디지털 교육기관. 카드는 사용 예시이며 조사 데이터가 아닙니다.")
 
-# 한눈에 보기: 처음 보는 사람이 WHY–SO WHAT에 바로 답할 수 있게(숫자는 모두 데이터에서 계산)
+# 조사 정보와 읽는 법: 연구 질문·핵심 발견·조사 설명·한눈에 보기 표·읽는 법을 펼쳐보기 하나에 모읍니다(내용은 그대로).
 low4 = comp25[GROUPS4].idxmin()
-st.subheader("한눈에 보기", anchor="overview")
-# 표는 화면 폭 전체를 씁니다(사용자 설명은 위 카드로 옮김)
-st.markdown(md(f"""
+with st.expander("조사 정보와 읽는 법", icon=":material/info:"):
+    st.markdown("> **연구 질문** · 디지털 기술의 이용 역량 격차는 어떤 사용자 집단과 과업에서 나타나며, "
+                "이러한 결과는 인간 중심 기술 설계에 어떤 시사점을 제공하는가?")
+    st.markdown(
+        f"**핵심 발견** {end}년 4대 정보취약계층의 접근 수준은 일반국민의 **{e_row['접근']:.1f}%** 수준이지만, "
+        f"다루는 능력(역량)은 **{e_row['역량']:.1f}%** 수준에 머뭅니다. 두 지표의 차이는 "
+        f":orange[**{gap_e:.1f}점**]으로, {start}년({gap_s:.1f}점)과 비교해 {change_phrase(gap_e - gap_s)}.")
+    st.caption(f"숫자 아래 작은 숫자는 {start}년 대비 변화 · 단위: 일반국민 = 100 기준 · "
+               "4대 정보취약계층 = 장애인, 고령층(만 55세 이상), 저소득층(기초생활수급자), 농어민 · "
+               "조사 대상 15,000명, 2025년 10–12월 대면 면접 · " + SOURCE)
+    st.markdown("##### 한눈에 보기")
+    st.markdown(md(f"""
 | 질문 | 답 | 근거 |
 |---|---|---|
-| **WHY** 왜 분석하는가? | 접근({e_row['접근']:.1f})은 일반국민에 가깝지만 역량({e_row['역량']:.1f})은 낮습니다. 접근할 수 있다고 쓸 수 있는 것은 아닙니다. | [STEP 01](#step1) |
-| **WHO** 누구에게 나타나는가? | 역량이 가장 낮은 계층은 {low4}({comp25[low4]:.1f})이고, 고령층 안에서도 소득에 따라 {inc.min():.1f}–{inc.max():.1f}로 다릅니다. | [STEP 02](#step2) · [04](#step4) |
-| **WHAT** 어떤 과업에서? | 모바일에서 고령층의 격차는 '{mob_gap_elder.index[-1]}' {mob_gap_elder.iloc[-1]:.1f}%p, '{mob_gap_elder.index[0]}' {mob_gap_elder.iloc[0]:.1f}%p입니다. AI 경험률은 고령층 {ai_exp['고령층']:.1f}%, 일반국민 {ai_exp['일반국민']:.1f}%입니다. | [STEP 03](#step3) · [05](#step5) |
-| **HOW** 어떻게 설계할까? | 기억보다 인식, 익숙한 정신 모형 활용, 단계 안내와 오류 복구 (검증이 필요한 가설) | [STEP 06](#step6) |
-| **SO WHAT** 누가 무엇을 정하나? | 디자이너·UX 연구자·기획자가 조사 대상, 테스트 과업, 설계 가설, 평가 계획을 정하는 출발점 | [STEP 06](#step6) · [07](#step7) |
+| 왜 분석하는가? | 접근({e_row['접근']:.1f})은 일반국민에 가깝지만 다루는 능력(역량, {e_row['역량']:.1f})은 낮습니다. 접근할 수 있다고 쓸 수 있는 것은 아닙니다. | [STEP 01](#step1) |
+| 누구에게 나타나는가? | 역량이 가장 낮은 계층은 {low4}({comp25[low4]:.1f})이고, 고령층 안에서도 소득에 따라 {inc.min():.1f}–{inc.max():.1f}로 다릅니다. | [STEP 02](#step2) · [04](#step4) |
+| 어떤 과업에서? | 모바일에서 고령층의 격차는 '{mob_gap_elder.index[-1]}' {mob_gap_elder.iloc[-1]:.1f}%p, '{mob_gap_elder.index[0]}' {mob_gap_elder.iloc[0]:.1f}%p입니다. AI 경험률은 고령층 {ai_exp['고령층']:.1f}%, 일반국민 {ai_exp['일반국민']:.1f}%입니다. | [STEP 03](#step3) · [05](#step5) |
+| 어떻게 설계할까? | 기억보다 인식, 익숙한 정신 모형 활용, 단계 안내와 오류 복구 (검증이 필요한 가설) | [STEP 06](#step6) |
+| 누가 무엇을 정하나? | 디자이너·UX 연구자·기획자가 조사 대상, 테스트 과업, 설계 가설, 평가 계획을 정하는 출발점 | [STEP 06](#step6) · [07](#step7) |
 """))
-st.info("각 STEP의 설명은 **Observed Evidence**(조사 데이터에서 관찰된 사실), **HCI Interpretation**(이론에 근거한 "
-        "해석 가능성), **Design Hypothesis**(검증이 필요한 설계 가설)로 나눕니다. NIA 조사는 작업기억이나 인지 부하를 "
-        "직접 측정하지 않았으므로, 해석과 가설은 원인을 증명하지 않습니다.", icon=":material/rule:")
+    st.info("각 STEP은 **관찰한 사실**(조사 데이터에서 확인한 내용)을 먼저 보여 주고, **이론 해석**(이론에 근거한 해석 가능성)과 "
+            "**설계 가설**(검증이 필요한 가설)은 '해석·가설·한계 보기'에 담았습니다. NIA 조사는 작업기억이나 인지 부하를 "
+            "직접 측정하지 않았으므로, 해석과 가설은 원인을 증명하지 않습니다.", icon=":material/rule:")
 
 # ── STEP 01. 문제 발견 (선 그래프, 10주차 2-2·4-2·4-3) ──────────
-step_intro("01", "Problem Identification", "접근할 수 있다는 것", "step1",
-           "접근 수준은 일반국민에 가까워졌지만, 역량과의 격차는 이어지고 있습니다.",
+step_intro("01", "접근할 수 있다는 것", "step1",
+           "접근은 일반국민에 가까워졌지만, 다루는 능력(역량)과의 차이는 그대로입니다.",
            f"{start}–{end}년 추이")
 
 # [수업 밖] st.segmented_control: 선택지가 2~3개일 때 모든 선택지를 한눈에 보여 줍니다.
 # selectbox와 같은 역할이며, required=True라 선택이 비는 일이 없습니다.
-measure = st.segmented_control("지표 종류", ["상대 수준 (일반국민 = 100)", "원점수 (100점 만점)"],
-                               default="상대 수준 (일반국민 = 100)", required=True, key="measure")
-ds1 = "상대수준" if measure.startswith("상대") else "원점수"
+measure = st.segmented_control("지표 종류", ["일반국민 = 100 기준", "원점수 (100점 만점)"],
+                               default="일반국민 = 100 기준", required=True, key="measure")
+ds1 = "상대수준" if measure.startswith("일반국민") else "원점수"   # CSV의 dataset 이름은 그대로
 unit1 = "일반국민 = 100" if ds1 == "상대수준" else "점 (100점 만점)"
 s1 = data[(data["dataset"] == ds1) & (data["group"] == "4대 계층 평균")
           & data["sector"].isin(SECTORS) & data["year"].between(start, end)].sort_values("year")
@@ -340,16 +336,16 @@ evidence(
     "보급률이 아니라 과업 수행으로 보면 격차가 더 구체적으로 드러날 것이다(→ STEP 03에서 확인).",
     "서비스의 성공 지표를 도달률·가입자 수만이 아니라 **과업 완료율**로 정하는 근거",
     "역량은 '할 수 있다'는 자기보고 값이며, 실제 과업 성공률을 관찰한 값이 아닙니다. 보고서 표 1·3·4·5 (p.21–27)")
-with st.expander("용어 풀이: 접근·역량·활용, 상대 수준"):
+with st.expander("용어 풀이: 접근·다루는 능력(역량)·활용, 일반국민 = 100 기준"):
     st.markdown("- **접근**: 기기 보유와 인터넷 상시 접속 가능 여부\n"
                 "- **역량**: PC·모바일 기기를 다루는 능력(자기보고)\n"
                 "- **활용**: 인터넷 이용 여부, 서비스 이용 다양성, 심화 활용 정도\n"
-                "- **상대 수준**: 일반국민을 100으로 둘 때 취약계층의 수준\n"
+                "- **일반국민 = 100 기준**(상대 수준): 일반국민을 100으로 둘 때 취약계층의 수준\n"
                 "- **차이**: 두 상대 지표의 점수 차이. 사람 수의 비율이 아닙니다.")
 
 # ── STEP 02. 사용자 분석 (묶은 막대, 10주차 3-2) ───────────────
-step_intro("02", "User Analysis", "누구에게 격차가 나타나는가?", "step2",
-           "접근은 모든 계층이 일반국민 수준에 가깝지만, 역량은 계층마다 크게 다릅니다.",
+step_intro("02", "누구에게 격차가 나타나는가?", "step2",
+           "접근은 모든 계층이 비슷하지만, 다루는 능력(역량)은 계층마다 크게 다릅니다.",
            f"{end}년 · 분석 기간의 마지막 연도")
 
 groups = st.multiselect("비교할 계층", GROUP_OPTIONS, default=GROUPS4, key="groups")
@@ -400,11 +396,11 @@ with st.expander(f"계층별 연도 추이 자세히 보기 ({start}–{end}년)
         fig2b.update_xaxes(dtick=1, tickformat="d", range=[start - 0.2, end + 0.5])
         fig2b.update_yaxes(range=[0, 108])
         show(style(fig2b, "일반국민 = 100", height=360))
-        st.caption(f"{sector2} 상대 수준 · 선 끝의 이름과 값으로 계층을 구분합니다.")
+        st.caption(f"{sector2}, 일반국민 = 100 기준 · 선 끝의 이름과 값으로 계층을 구분합니다.")
 
 # ── STEP 03. 과업 분석 (가로 막대) ★핵심 ─────────────────────────
-step_intro("03", "Task Analysis", "어떤 과업에서 격차가 나타나는가?", "step3",
-           "디지털 역량은 하나의 능력이 아닙니다. 과업의 상호작용 방식에 따라 격차의 크기가 다를 수 있습니다.",
+step_intro("03", "어떤 과업에서 격차가 나타나는가?", "step3",
+           "같은 계층이라도 과업마다 격차의 크기가 다릅니다.",
            "2025년 · PC·모바일 이용 능력 7개 과업")
 
 k1, k2, _ = st.columns([1, 1, 1])
@@ -479,8 +475,8 @@ with st.expander("과업 분류 기준 (연구자 정의) · 개념 예시", ico
                 "3. 진행 상황과 저장 위치를 화면에 표시\n4. 실패하면 다음에 할 일을 안내하고 되돌릴 수 있음")
 
 # ── STEP 04. 사용자 다양성 (묶은 막대) ──────────────────────────
-step_intro("04", "User Diversity", "고령층은 하나의 사용자 집단인가?", "step4",
-           "고령층 안에서도 역량은 소득·연령에 따라 크게 다릅니다. 나이만으로 사용자를 나눌 수 없습니다.",
+step_intro("04", "고령층은 하나의 사용자 집단인가?", "step4",
+           "고령층 안에서도 다루는 능력(역량)은 소득·연령에 따라 크게 다릅니다.",
            "2025년 · 고령층(만 55세 이상) 내부")
 
 split = st.segmented_control("고령층을 나누는 기준", ["연령", "월가구소득", "성별"],
@@ -515,8 +511,8 @@ evidence(
     "고령층 = 일반국민 표본 중 만 55세 이상 2,300명. 보고서 제3-2장 표 1 (p.84)")
 
 # ── STEP 05. 인간–AI 상호작용 (막대 + 가로 막대) ★핵심 ────────────
-step_intro("05", "Human–AI Interaction", "AI 시대에도 격차는 존재하는가?", "step5",
-           "기존 디지털 역량이 높은 계층도 AI 경험률은 낮고, AI를 쓰지 않는 이유의 종류는 계층마다 다릅니다.",
+step_intro("05", "AI 시대에도 격차는 존재하는가?", "step5",
+           "AI를 쓰지 않는 이유가 계층마다 다릅니다: 저소득층은 비용·기기, 고령층은 쓰는 법·어려움.",
            "2025년 · 보고서 부록 1")
 
 target5 = st.selectbox("일반국민과 비교할 계층", GROUP_OPTIONS, index=1, key="target5")
@@ -591,11 +587,11 @@ def excess_text(group, n=2):
 # 장벽의 종류 비교: 역량이 높은 계층(hi)과 역량이 가장 낮은 고령층이 일반국민보다 '더 많이' 고른 이유가 다릅니다.
 evidence(
     "05",
-    f"**{hi}**은 역량이 {comp25[hi]:.1f}로 일반국민에 가깝지만 AI 경험률은 {ai_exp[hi]:.1f}%입니다"
-    f"(일반국민 {ai_exp['일반국민']:.1f}%). 일반국민보다 더 많이 고른 미이용 이유는 {hi}에서 {excess_text(hi)}, "
-    f"고령층에서 {excess_text('고령층')}로 서로 다릅니다. '이용방법이 어려워서'는 일반국민도 "
-    f"{reasons_wide.loc[HARD, '일반국민']:.1f}%가 골랐고, {target5}에서 가장 많이 고른 이유는 "
-    f"'{top_t}' ({reasons_wide.loc[top_t, target5]:.1f}%)입니다.",
+    f"AI를 쓰지 않는 이유로 일반국민보다 더 많이 고른 것은 **{hi}은 비용·기기**({excess_text(hi)}), "
+    f"**고령층은 쓰는 법·어려움**({excess_text('고령층')})입니다. {hi}은 다루는 능력(역량)이 "
+    f"{comp25[hi]:.1f}로 일반국민에 가깝지만 AI 경험률은 {ai_exp[hi]:.1f}%입니다(일반국민 {ai_exp['일반국민']:.1f}%). "
+    f"'이용방법이 어려워서'는 일반국민도 {reasons_wide.loc[HARD, '일반국민']:.1f}%가 골랐고, {target5}에서 가장 많이 "
+    f"고른 이유는 '{top_t}' ({reasons_wide.loc[top_t, target5]:.1f}%)입니다.",
     f"AI 장벽은 한 종류가 아닐 수 있습니다. {hi}에서는 비용·기기처럼 STEP 01에서 거의 해결된 '접근' 문제가 "
     "AI에서 다시 나타날 가능성이 있습니다. 고령층에서는 AI가 무엇을 하는지에 대한 정신 모형, 발견 가능성·학습 "
     "용이성의 문제일 가능성이 있습니다(Norman, 2013; Nielsen, 1993). 두 계층 모두 '필요성이 없어서'가 가장 많아, "
@@ -609,8 +605,8 @@ evidence(
     "농어민 15세 이상, 고령층 55세 이상) 계층 간 차이에는 연령 차이도 섞여 있습니다. 보고서 부록1 그림 1·3·7 (p.293–299)")
 
 # ── STEP 06. 설계 시사점: 설계 의사결정 지원 + 활용 시나리오 ─────
-step_intro("06", "Design Decision Support", "설계 의사결정 지원: 기술이 인간에게 적응하려면?", "step6",
-           "대상 집단과 서비스를 고르면, 조사 대상 · 우선 검토 과업 · 설계 가설 · 검증 방법을 한 번에 정리합니다.",
+step_intro("06", "설계 의사결정 지원: 기술이 인간에게 적응하려면?", "step6",
+           "대상과 서비스를 고르면 조사 대상·과업·가설·검증 방법을 한 번에 정리합니다.",
            "이 대시보드의 핵심 기능", badge="핵심 기능")
 
 st.caption("대상 집단과 서비스 유형을 고르면 위 STEP의 데이터에서 관련 지표를 모으고, 그 지표에 연결된 설계 가설을 보여 줍니다. "
@@ -688,8 +684,10 @@ with left:
                  hide_index=True, width="stretch", column_config={
                      "대상 집단": st.column_config.NumberColumn(who, format="%.1f"),
                      "일반국민": st.column_config.NumberColumn(format="%.1f"),
-                     "일반국민과의 차이": st.column_config.NumberColumn("차이", format="%+.1f")})
-    st.caption("차이 = 대상 집단 − 일반국민. 상대 수준(점)과 응답 비율(%p)은 단위가 달라 서로 비교하지 않습니다. "
+                     "일반국민과의 차이": st.column_config.NumberColumn("차이", format="%+.1f"),
+                     # '% (비이용자 중)'이 잘리지 않도록 단위 열을 넓힙니다(픽셀).
+                     "단위": st.column_config.TextColumn(width=120)})
+    st.caption("차이 = 대상 집단 − 일반국민. 일반국민 = 100 기준(점)과 응답 비율(%p)은 단위가 달라 서로 비교하지 않습니다. "
                "출처: " + ", ".join(dds["출처"].unique()))
 with right:
     st.markdown("**우선 조사할 사용자 특성**")
@@ -711,10 +709,11 @@ for i, (col, item) in enumerate(zip(st.columns(len(focus), gap="large"), focus))
         st.markdown(f":gray-badge[테스트 질문] {question}")
 
 # 활용 시나리오: 고령층을 위한 AI 서비스 기획자 (숫자는 모두 데이터에서 불러옵니다)
-st.space("medium")
-st.markdown("##### :gray-badge[설명용 사례] 활용 시나리오 · 고령층도 쉽게 쓰는 AI 서비스를 기획한다면")
-st.caption("숫자는 조사 데이터에서 불러오고, 기획 절차와 화면 시안은 설명을 위한 예시입니다.")
-sc1, sc2 = st.columns([1.1, 1], gap="large")
+# 펼쳐보기 상자 안에 칸(columns)을 만들면, 아래 내용이 모두 접힌 상자 안에 들어갑니다.
+scenario = st.expander("활용 시나리오와 화면 시안 보기 · 고령층도 쉽게 쓰는 AI 서비스를 기획한다면",
+                       icon=":material/lightbulb:")
+scenario.caption("설명용 사례: 숫자는 조사 데이터에서 불러오고, 기획 절차와 화면 시안은 설명을 위한 예시입니다.")
+sc1, sc2 = scenario.columns([1.1, 1], gap="large")
 with sc1:
     elder_age = elder_all[(elder_all["item"] == "연령") & (elder_all["sector"] == "역량")].set_index("group")["value"]
     st.markdown(md(
@@ -743,10 +742,12 @@ with sc2:
                     "- **오류 복구**: '이렇게 다시 물어보세요' + 상담원 연결")
 
 # ── STEP 07. 후속 검증 ──────────────────────────────────────────
-step_intro("07", "Future Evaluation", "무엇을 검증해야 하는가?", "step7",
-           "이 프로젝트는 사용자 실험을 하지 않았습니다. 설계 가설은 실제 사용자와 함께 아래 지표로 검증해야 합니다.",
+step_intro("07", "무엇을 검증해야 하는가?", "step7",
+           "설계 가설은 실제 사용자와 함께 검증해야 합니다(이 프로젝트는 사용자 실험을 하지 않음).",
            "후속 연구 계획")
-st.markdown("""
+st.markdown("측정할 것: **과업 성공률 · 수행 시간 · 오류 횟수 · 주관적 난이도**")
+with st.expander("측정 지표와 연구 설계 보기", icon=":material/fact_check:"):
+    st.markdown("""
 | 측정 지표 | 무엇을 보는가 | 측정 방법 예시 |
 |---|---|---|
 | **과업 성공률** | 도움 없이 과업을 끝낸 비율 | STEP 03·06에서 고른 과업을 수행하게 하고 성공 여부 기록 |
@@ -754,8 +755,8 @@ st.markdown("""
 | **오류 횟수** | 잘못 누르기, 되돌아가기, 도움 요청 횟수 | 관찰자가 기준표로 기록 |
 | **주관적 난이도** | 참가자가 느낀 어려움 | 과업 직후 한 문항 난이도 척도(SEQ, Sauro & Dumas, 2009), 작업 부하 척도(NASA-TLX, Hart & Staveland, 1988) |
 """)
-st.caption("연구 설계 예시: STEP 02·04에서 고른 집단을 소득·연령별로 나눠 모집 → 기존 화면과 설계 가설 화면을 같은 참가자가 "
-           "순서를 바꿔 사용 → 위 지표 비교. 이 대시보드는 이 계획의 출발점을 정할 뿐, 효과를 증명하지 않습니다.")
+    st.caption("연구 설계 예시: STEP 02·04에서 고른 집단을 소득·연령별로 나눠 모집 → 기존 화면과 설계 가설 화면을 같은 참가자가 "
+               "순서를 바꿔 사용 → 위 지표 비교. 이 대시보드는 이 계획의 출발점을 정할 뿐, 효과를 증명하지 않습니다.")
 
 # ── 데이터와 출처: 표와 내려받기 (11주차 4-1) ─────────────────────
 st.space("large")
@@ -763,7 +764,7 @@ st.header("데이터와 출처", anchor="data")
 st.markdown("화면의 모든 수치는 아래 표에서 그대로 확인할 수 있습니다. 모든 행에 단위, 대상, 보고서 표 번호와 쪽수가 있습니다.")
 
 tables = {
-    f"STEP 01 · 4대 계층 평균 {start}–{end}년 ({'상대 수준' if ds1 == '상대수준' else '원점수'})": s1,
+    f"STEP 01 · 4대 계층 평균 {start}–{end}년 ({'일반국민 = 100 기준' if ds1 == '상대수준' else '원점수'})": s1,
     f"STEP 02 · 계층별 {end}년": s2,
     f"STEP 03 · {device} 과업 (일반국민·{target3})": s3.drop(columns="과업"),
     f"STEP 04 · 고령층 {split}별": s4,
@@ -793,7 +794,7 @@ with st.expander("데이터 한계와 해석할 때 주의할 점", icon=":mater
         "1. 모든 값은 보고서에 공표된 집계표입니다. 개인 단위 자료가 아니므로 회귀·상관 분석을 하지 않았습니다.\n"
         "2. 역량은 '할 수 있다'는 자기보고입니다. 실제 수행을 관찰한 값이 아닙니다.\n"
         "3. 접근과 역량의 차이(예: 96.6 − 65.9)는 두 상대 지표의 점수 차이입니다. 사람 수의 비율이 아닙니다.\n"
-        "4. 활용 원점수는 2025년에 모든 집단에서 약 12점 올랐고 보고서에 설명이 없습니다. 연도 비교는 상대 수준으로 합니다.\n"
+        "4. 활용 원점수는 2025년에 모든 집단에서 약 12점 올랐고 보고서에 설명이 없습니다. 연도 비교는 일반국민 = 100 기준으로 합니다.\n"
         "5. 고령층 내부의 연령·소득·성별은 서로 겹쳐 있어 각각의 영향을 나눌 수 없습니다.\n"
         "6. AI 비이용 이유는 비이용자 대상 복수응답이며, 집단마다 비이용자 규모가 다릅니다.\n"
         "7. 이 조사는 작업기억·인지 부하·뇌 기능을 측정하지 않았습니다.\n"
