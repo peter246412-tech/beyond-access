@@ -112,6 +112,29 @@ def test_AI_경험률_막대는_CSV_값이고_역량이_높은_계층부터다()
     assert all(shown["AI 경험률"].iloc[i] == exp[g] for i, g in enumerate(shown["group"]))
 
 
+def test_첫_화면에_정체성_문구와_STEP06_바로가기가_있다():
+    at = run_app()
+    html = " ".join(str(h.value) for h in at.get("html"))
+    assert "공공데이터 기반 인간 중심 서비스 설계 의사결정 지원 대시보드" in html
+    assert html.count('href="#step6"') >= 2          # 첫 줄 버튼 + 사용자 카드 아래 버튼
+    assert any(h.value == "설계 의사결정 지원: 기술이 인간에게 적응하려면?" for h in at.header)
+
+
+def test_사용자_카드_3개가_있다():
+    at = run_app()
+    text = " ".join(m.value for m in at.markdown)
+    for role in ["UX/UI 디자이너", "서비스 기획자", "UX 연구자"]:
+        assert f"**{role}**" in text, role
+    assert text.count(":gray[목적]") == 3 and text.count(":gray[얻는 결과]") == 3
+
+
+def test_STEP03과_06에_우선순위_안내가_있다():
+    at = run_app()
+    note = "실제 개선 우선순위는 서비스와의 관련성, 이용 빈도, 실패했을 때의 위험도"
+    assert any(note in i.value for i in at.info)          # STEP 03 (st.info)
+    assert any(note in c.value for c in at.caption)       # STEP 06 (st.caption)
+
+
 def test_AI_장벽_종류_문장은_CSV로_계산한_값이다():
     at = run_app()
     text = " ".join(m.value for m in at.markdown)
@@ -147,7 +170,13 @@ def test_빈_선택의_표는_안내를_보여준다():
 def test_설계_의사결정_지원_모든_조합(service, who):
     at = run_app(dds_group=who, dds_service=service)
     text = " ".join(m.value for m in at.markdown)
-    assert "HCI 설계 방향 (가설)" in text
+    assert ":orange-badge[가설] **검토할 HCI 설계 방향**" in text
+    # STEP 06 결정 요약 4칸이 모든 조합에서 나온다(머리글은 caption, 내용은 markdown)
+    captions = " ".join(c.value for c in at.caption)
+    for head in ["조사 대상 · 조사 데이터", "우선 검토 과업 · 조사 데이터", "설계 가설 · 가설 · 검증 전",
+                 "검증 방법 · 후속 연구 계획"]:
+        assert head in captions, head
+    assert f"**{who}** · " in text                                   # 조사 대상 칸에 선택한 집단
     # 표의 모든 숫자는 CSV 값 그대로여야 합니다(새 수치를 만들지 않음)
     shown = [d.value for d in at.dataframe if "지표" in d.value.columns][0]
     csv_values = set(DATA["value"].round(1)) | {100.0}

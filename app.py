@@ -253,7 +253,8 @@ PERSONAS = [
      "우선 조사 집단(연령·소득), 테스트 과업, 측정 지표", "STEP 04 · 07"),
 ]
 for col, (role, goal, gets, where) in zip(st.columns(3, gap="medium"), PERSONAS):
-    with col.container(key=f"persona-{role}"):
+    # height="stretch": 같은 줄의 카드가 가장 긴 카드 높이에 맞춰 늘어나 아래 끝이 가지런해집니다.
+    with col.container(key=f"persona-{role}", height="stretch"):
         st.markdown(f"**{role}**")
         st.markdown(f":gray[목적] {goal}")
         st.markdown(f":gray[얻는 결과] {gets}")
@@ -674,7 +675,7 @@ SUMMARY = [
     ("검증 방법", "후속 연구 계획", "현재 화면과 가설 적용 화면 비교 · 과업 성공률, 수행 시간, 오류 횟수, 주관적 난이도"),
 ]
 for col, (head, kind, body) in zip(st.columns(4, gap="small"), SUMMARY):
-    with col.container(key=f"dds-sum-{head}"):
+    with col.container(key=f"dds-sum-{head}", height="stretch"):   # 4칸 높이를 가지런히
         st.caption(f"{head} · {kind}")
         st.markdown(md(body))
 st.caption(PRIORITY_NOTE.replace("**", ""))
