@@ -70,3 +70,35 @@ p, li, td, th, h1, h2, h3, h4, h5 {
 [class*="st-key-ev-obs"] { border-top-style: solid; }
 [class*="st-key-ev-int"] { border-top-style: dotted; }
 [class*="st-key-ev-hyp"] { border-top-style: dashed; }
+
+/* 8. '이 결과로 정할 수 있는 것': 분석 결과를 실제 결정으로 잇는 문장이라 옅은 청록 상자로 강조합니다.
+      (글자는 본문 네이비, 왼쪽 굵은 선으로 구분 → 색만으로 구분하지 않음) */
+[class*="st-key-decision-"] {
+  background: #E8F4F2;
+  border-left: 5px solid #008C82;
+  border-radius: 6px;
+  padding: 0.9rem 1.1rem;
+  margin-top: 0.5rem;
+}
+
+/* 9. 첫 화면 정체성 문장과 STEP 06 바로가기 */
+.ba-identity { font-size: 1rem; font-weight: 700; color: #1B2A41; margin: 0 0 0.4rem;
+               display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+.ba-cta { display: inline-block; font-size: 0.9rem; font-weight: 700; color: #FFFFFF !important;
+          background: #00756D; padding: 0.45rem 0.9rem; border-radius: 6px; text-decoration: none !important; }
+.ba-cta:hover { background: #005F58; }
+.ba-cta--block { margin: 0.6rem 0 0.2rem; }
+
+/* 10. 사용자 카드 3개 · STEP 06 결정 요약 4칸: 같은 모양의 옅은 테두리 칸 */
+[class*="st-key-persona-"], [class*="st-key-dds-sum-"] {
+  border: 1px solid #D5DAE0;
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  height: 100%;
+}
+[class*="st-key-dds-sum-"] { border-top: 4px solid #00756D; background: #FAFCFC; }
+
+/* 11. STEP 06 번호 옆 '핵심 기능' 표시 */
+.ba-step-badge { font-family: "Pretendard", sans-serif; font-size: 0.95rem; font-weight: 700; color: #FFFFFF;
+                 background: #00756D; padding: 0.25rem 0.6rem; border-radius: 4px;
+                 margin-left: 0.8rem; vertical-align: middle; letter-spacing: 0; }

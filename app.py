@@ -88,14 +88,16 @@ def md(text):
 
 
 STEP_NAMES = {"01": "문제 발견", "02": "사용자 분석", "03": "과업 분석", "04": "사용자 다양성",
-              "05": "인간–AI 상호작용", "06": "설계 시사점", "07": "후속 검증"}
+              "05": "인간–AI 상호작용", "06": "설계 의사결정 지원", "07": "후속 검증"}
 
 
-def step_intro(no, eng, title, anchor, message, scope):
-    """STEP 머리: 큰 번호 → 질문(제목) → 단계 이름·자료 범위 → 핵심 메시지. 모든 STEP을 같은 모양으로 씁니다."""
+def step_intro(no, eng, title, anchor, message, scope, badge=""):
+    """STEP 머리: 큰 번호 → 질문(제목) → 단계 이름·자료 범위 → 핵심 메시지. 모든 STEP을 같은 모양으로 씁니다.
+    badge를 주면 번호 옆에 표시합니다(STEP 06 '핵심 기능')."""
     st.space("large")
     # [수업 밖] 번호는 실제 분석 순서라 크게 씁니다. 모양은 style.css 6번의 'ba-step-no'.
-    st.html(f'<p class="ba-step-no">{no}</p>')
+    tag = f'<span class="ba-step-badge">{badge}</span>' if badge else ""
+    st.html(f'<p class="ba-step-no">{no}{tag}</p>')
     st.header(title, anchor=anchor)
     st.caption(f"{STEP_NAMES[no]} ({eng}), {scope}")
     st.markdown(f"#### {message}")
@@ -109,10 +111,17 @@ def evidence(no, observed, interpretation, hypothesis, decision, verify):
     with e1.container(key=f"ev-obs-{no}"):
         st.markdown(f"**관찰한 사실** (Observed Evidence)  \n:gray[조사 데이터에서 관찰된 사실]\n\n{md(observed)}")
     with e2.container(key=f"ev-int-{no}"):
-        st.markdown(f"**이론 해석** (HCI Interpretation)  \n:gray[이론에 근거한 해석 가능성]\n\n{interpretation}")
+        # 긴 이론 설명은 첫 문장만 보여 주고, 나머지는 펼쳐 보게 합니다('다. '에서 나눔).
+        head, sep, rest = interpretation.partition("다. ")
+        st.markdown(f"**이론 해석** (HCI Interpretation)  \n:gray[이론에 근거한 해석 가능성]\n\n{head}{sep.strip()}")
+        if rest:
+            with st.expander("이론 해석 자세히"):
+                st.markdown(rest)
     with e3.container(key=f"ev-hyp-{no}"):
         st.markdown(f"**설계 가설** (Design Hypothesis)  \n:gray[검증이 필요한 설계 가설]\n\n{hypothesis}")
-    st.markdown(f"**이 결과로 정할 수 있는 것** {decision}")
+    # [수업 밖] key를 준 container에 style.css 8번의 강조 상자 모양을 입힙니다.
+    with st.container(key=f"decision-{no}"):
+        st.markdown(f":material/check_circle: **이 결과로 정할 수 있는 것**  \n{decision}")
     st.caption(f"한계: {verify}")
 
 
@@ -137,6 +146,10 @@ def hero_gauge(acc, comp, year):
   </div>
   <p class="ba-gauge-note">두 상대 지표 사이의 점수 차이이며, '접근할 수 있는 사람 중 못 쓰는 사람의 비율'이 아닙니다.</p>
 </figure>"""
+
+
+PRIORITY_NOTE = ("격차의 크기는 **무엇을 먼저 조사할지** 정하는 참고 근거입니다. 실제 개선 우선순위는 "
+                 "서비스와의 관련성, 이용 빈도, 실패했을 때의 위험도(예: 금융·의료 업무)를 함께 고려해 정해야 합니다.")
 
 
 def change_phrase(d):
@@ -187,7 +200,7 @@ with st.sidebar:
                 "[STEP 03 과업 분석](#step3) :orange-badge[핵심]  \n"
                 "[STEP 04 사용자 다양성](#step4)  \n"
                 "[STEP 05 인간–AI 상호작용](#step5) :orange-badge[핵심]  \n"
-                "[STEP 06 설계 시사점](#step6)  \n"
+                "[STEP 06 설계 의사결정 지원](#step6) :blue-badge[핵심 기능]  \n"
                 "[STEP 07 후속 검증](#step7)  \n"
                 "[데이터와 출처](#data)")
     st.caption("각 차트의 조건은 차트 바로 위에서 바꿀 수 있습니다.")
@@ -200,7 +213,8 @@ s_row, e_row = avg.loc[start], avg.loc[end]
 gap_s = s_row["접근"] - s_row["역량"]
 gap_e = e_row["접근"] - e_row["역량"]
 
-st.caption("Beyond Access: HCI 관점에서 본 디지털 정보격차 데이터 리포트")
+st.html('<p class="ba-identity">공공데이터 기반 인간 중심 서비스 설계 의사결정 지원 대시보드'
+        '<a class="ba-cta" href="#step6">STEP 06 설계 의사결정 지원 바로가기</a></p>')
 st.title("기술은 왜 인간에게 적응을 요구하는가?", anchor=False)
 st.markdown("### :gray[디지털 정보격차와 AI 활용 장벽에 대한 인지과학적 고찰]")
 st.markdown("> **연구 질문** · 디지털 기술의 이용 역량 격차는 어떤 사용자 집단과 과업에서 나타나며, "
@@ -228,12 +242,30 @@ st.caption(f"숫자 아래 작은 숫자는 {start}년 대비 변화 ·단위: �
            "4대 정보취약계층 = 장애인, 고령층(만 55세 이상), 저소득층(기초생활수급자), 농어민 · "
            "조사 대상 15,000명, 2025년 10–12월 대면 면접 · " + SOURCE)
 
+# 누가, 무엇을 위해 쓰는가: 핵심 사용자 3명의 목적과 얻는 결과(사용 예시이며 조사 데이터가 아님)
+st.subheader("누가 이 데이터로 무엇을 결정하는가", anchor="users")
+PERSONAS = [
+    ("UX/UI 디자이너", "어떤 화면·과업부터 고칠지 정한다",
+     "격차가 큰 과업 상위 3개와 연결된 설계 가설", "STEP 03 · 06"),
+    ("서비스 기획자", "새 서비스(AI 등)의 이용 장벽을 파악한다",
+     "계층별 비이용 이유와 장벽 종류(비용·기기 vs 이해·사용)", "STEP 05 · 06"),
+    ("UX 연구자", "누구를 모집하고 무엇을 측정할지 정한다",
+     "우선 조사 집단(연령·소득), 테스트 과업, 측정 지표", "STEP 04 · 07"),
+]
+for col, (role, goal, gets, where) in zip(st.columns(3, gap="medium"), PERSONAS):
+    with col.container(key=f"persona-{role}"):
+        st.markdown(f"**{role}**")
+        st.markdown(f":gray[목적] {goal}")
+        st.markdown(f":gray[얻는 결과] {gets}")
+        st.caption(where)
+st.html('<a class="ba-cta ba-cta--block" href="#step6">STEP 06 설계 의사결정 지원에서 대상 집단과 서비스를 골라 보기</a>')
+st.caption("보조 사용자: 디지털 포용 정책 담당자 · 디지털 교육기관. 카드는 사용 예시이며 조사 데이터가 아닙니다.")
+
 # 한눈에 보기: 처음 보는 사람이 WHY–SO WHAT에 바로 답할 수 있게(숫자는 모두 데이터에서 계산)
 low4 = comp25[GROUPS4].idxmin()
 st.subheader("한눈에 보기", anchor="overview")
-ov, users = st.columns([1.7, 1], gap="large")
-with ov:
-    st.markdown(md(f"""
+# 표는 화면 폭 전체를 씁니다(사용자 설명은 위 카드로 옮김)
+st.markdown(md(f"""
 | 질문 | 답 | 근거 |
 |---|---|---|
 | **WHY** 왜 분석하는가? | 접근({e_row['접근']:.1f})은 일반국민에 가깝지만 역량({e_row['역량']:.1f})은 낮습니다. 접근할 수 있다고 쓸 수 있는 것은 아닙니다. | [STEP 01](#step1) |
@@ -242,16 +274,6 @@ with ov:
 | **HOW** 어떻게 설계할까? | 기억보다 인식, 익숙한 정신 모형 활용, 단계 안내와 오류 복구 (검증이 필요한 가설) | [STEP 06](#step6) |
 | **SO WHAT** 누가 무엇을 정하나? | 디자이너·UX 연구자·기획자가 조사 대상, 테스트 과업, 설계 가설, 평가 계획을 정하는 출발점 | [STEP 06](#step6) · [07](#step7) |
 """))
-with users:
-    st.markdown("**핵심 사용자**  \nUX/UI 디자이너 · UX 연구자 · IT·AI 서비스 기획자")
-    st.markdown("**보조 사용자**  \n디지털 포용 정책 담당자 · 디지털 교육기관")
-    st.markdown("**활용 목적**\n"
-                "1. 우선 조사할 사용자 집단 선정 · STEP 02·04\n"
-                "2. 사용성 개선이 필요한 과업 선정 · STEP 03\n"
-                "3. 사용자 특성에 따른 설계 방향 검토 · STEP 04·06\n"
-                "4. AI 서비스의 이용 장벽 탐색 · STEP 05\n"
-                "5. 후속 사용성 평가 계획 수립 · STEP 07")
-
 st.info("각 STEP의 설명은 **Observed Evidence**(조사 데이터에서 관찰된 사실), **HCI Interpretation**(이론에 근거한 "
         "해석 가능성), **Design Hypothesis**(검증이 필요한 설계 가설)로 나눕니다. NIA 조사는 작업기억이나 인지 부하를 "
         "직접 측정하지 않았으므로, 해석과 가설은 원인을 증명하지 않습니다.", icon=":material/rule:")
@@ -441,6 +463,7 @@ evidence(
     "PC에서는 유형별 차이가 뚜렷하지 않습니다. '파일을 컴퓨터로 이동'은 컴퓨터가 있어야 할 수 있는 과업이라, 격차의 "
     "일부는 작업기억 부담이 아니라 기기 보유 차이일 수 있습니다(이 조사의 과업 응답만으로는 나눌 수 없음). "
     "보고서 표 7·8 (p.31), 자기보고")
+st.info(PRIORITY_NOTE, icon=":material/priority_high:")
 with st.expander("과업 분류 기준 (연구자 정의) · 개념 예시", icon=":material/category:"):
     st.markdown("조사가 측정한 것은 과업별 '할 수 있다' 응답 비율뿐입니다. 아래 분류는 과업의 상호작용 방식을 설명하기 위해 "
                 "이 프로젝트가 정한 것이며, 난이도 점수나 인지 부하 값을 만들지 않았습니다.")
@@ -585,11 +608,10 @@ evidence(
     "농어민 15세 이상, 고령층 55세 이상) 계층 간 차이에는 연령 차이도 섞여 있습니다. 보고서 부록1 그림 1·3·7 (p.293–299)")
 
 # ── STEP 06. 설계 시사점: 설계 의사결정 지원 + 활용 시나리오 ─────
-step_intro("06", "Design Implications", "기술이 인간에게 적응하려면?", "step6",
-           "관찰된 격차를 사용자 조사 대상, 테스트 과업, 설계 가설로 옮깁니다.",
-           "Design Decision Support")
+step_intro("06", "Design Decision Support", "설계 의사결정 지원: 기술이 인간에게 적응하려면?", "step6",
+           "대상 집단과 서비스를 고르면, 조사 대상 · 우선 검토 과업 · 설계 가설 · 검증 방법을 한 번에 정리합니다.",
+           "이 대시보드의 핵심 기능", badge="핵심 기능")
 
-st.markdown("##### 설계 의사결정 지원")
 st.caption("대상 집단과 서비스 유형을 고르면 위 STEP의 데이터에서 관련 지표를 모으고, 그 지표에 연결된 설계 가설을 보여 줍니다. "
            "추천 점수나 새로운 통계는 만들지 않았습니다.")
 q1, q2, _ = st.columns([1, 1.6, 0.4])   # 서비스 유형 버튼 3개가 768px 화면에서도 잘리지 않을 폭
@@ -638,9 +660,28 @@ if service == "AI 서비스":
 else:
     traits.append(f"'{focus[0]}' 과업을 해 본 적이 없거나 어렵다고 답하는 사용자 (선별 질문으로 확인, STEP 03)")
 
+# 한눈에 보는 결정: 조사 대상 · 우선 검토 과업 · 설계 가설 · 검증 방법 (모두 위에서 계산한 값)
+top_item = focus[0]
+top_who, top_gen = focus_vals[top_item]
+if service == "AI 서비스":
+    task_text = f"비이용 이유 '{top_item}' · {who} {top_who:.1f}% / 일반국민 {top_gen:.1f}%"
+else:
+    task_text = f"'{top_item}' · {who} {top_who:.1f}% / 일반국민 {top_gen:.1f}% (격차 {top_gen - top_who:.1f}%p)"
+SUMMARY = [
+    ("조사 대상", "조사 데이터", f"**{who}** · {traits[0]}"),
+    ("우선 검토 과업", "조사 데이터", task_text),
+    ("설계 가설", "가설 · 검증 전", DIRECTIONS[top_item][0]),
+    ("검증 방법", "후속 연구 계획", "현재 화면과 가설 적용 화면 비교 · 과업 성공률, 수행 시간, 오류 횟수, 주관적 난이도"),
+]
+for col, (head, kind, body) in zip(st.columns(4, gap="small"), SUMMARY):
+    with col.container(key=f"dds-sum-{head}"):
+        st.caption(f"{head} · {kind}")
+        st.markdown(md(body))
+st.caption(PRIORITY_NOTE.replace("**", ""))
+
 left, right = st.columns([1.6, 1], gap="large")
 with left:
-    st.markdown(f"**선택한 집단의 실제 데이터 · {who} × {service}**")
+    st.markdown(f":blue-badge[조사 데이터] **선택한 집단의 실제 데이터 · {who} × {service}**")
     # [수업 밖] column_config: 숫자 형식만 바꿉니다(값은 그대로). 출처는 표 아래와 CSV에 있습니다.
     st.dataframe(dds[["지표", "대상 집단", "일반국민", "일반국민과의 차이", "단위"]],
                  hide_index=True, width="stretch", column_config={
@@ -657,7 +698,7 @@ with right:
                 "- 측정: 과업 성공률, 수행 시간, 오류 횟수, 주관적 난이도 (STEP 07)\n"
                 "- 비교: 현재 화면 vs 아래 설계 가설을 적용한 화면")
 
-st.markdown(f"**검토할 HCI 설계 방향 (가설)** · {focus_title}")
+st.markdown(f":orange-badge[가설] **검토할 HCI 설계 방향** · {focus_title} · 효과는 검증되지 않았습니다")
 for i, (col, item) in enumerate(zip(st.columns(len(focus), gap="large"), focus)):
     direction, theory, question = DIRECTIONS[item]   # design_guide.py에 미리 적어 둔 문장
     who_v, gen_v = focus_vals[item]
@@ -670,7 +711,8 @@ for i, (col, item) in enumerate(zip(st.columns(len(focus), gap="large"), focus))
 
 # 활용 시나리오: 고령층을 위한 AI 서비스 기획자 (숫자는 모두 데이터에서 불러옵니다)
 st.space("medium")
-st.markdown("##### 활용 시나리오 · 고령층도 쉽게 쓰는 AI 서비스를 기획한다면")
+st.markdown("##### :gray-badge[설명용 사례] 활용 시나리오 · 고령층도 쉽게 쓰는 AI 서비스를 기획한다면")
+st.caption("숫자는 조사 데이터에서 불러오고, 기획 절차와 화면 시안은 설명을 위한 예시입니다.")
 sc1, sc2 = st.columns([1.1, 1], gap="large")
 with sc1:
     elder_age = elder_all[(elder_all["item"] == "연령") & (elder_all["sector"] == "역량")].set_index("group")["value"]
