@@ -1,6 +1,6 @@
 # 앱의 색·글꼴·모서리를 정하는 설정 파일입니다(파이썬 코드가 아니라 설정).
-# CSS를 쓰지 않고 Streamlit 공식 테마 기능만으로 디자인을 맞췄습니다.
-# 색의 뜻(app.py의 COLORS와 같음): 청록 = 접근, 주황 = 역량·격차, 블루그레이 = 활용, 네이비 = 본문·비교 집단
+# 공식 테마 기능으로 색과 글꼴을 정하고, 테마로 안 되는 부분만 .streamlit/style.css에 둡니다.
+# 색의 뜻(app.py의 COLORS와 같음): 청록 = 접근, 주황 = 역량·격차, 블루 = 활용, 네이비 = 본문·비교 집단
 
 [theme]
 base = "light"
@@ -15,13 +15,13 @@ baseRadius = "small"                  # 둥근 모서리를 줄임(4px)
 showSidebarBorder = true
 
 # Markdown 색 글씨(:orange[...], :blue[...])도 차트와 같은 뜻으로 맞춤
-orangeColor = "#C8621B"               # 역량·격차
+orangeColor = "#B4561A"               # 역량·격차 글자(흰 배경 4.90:1, 기준 4.5:1 통과)
 blueColor = "#0F7C80"                 # 접근
 grayColor = "#6B7785"
 
-# 본문: Noto Sans KR, 제목: Noto Serif KR (Google Fonts, 한글·영문 모두 지원)
-font = "'Noto Sans KR':https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"
-headingFont = "'Noto Serif KR':https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap"
+# 본문: Pretendard, 제목: Noto Serif KR. 웹폰트 파일은 .streamlit/style.css의 @import로 불러옵니다.
+font = "Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+headingFont = "'Noto Serif KR', 'AppleMyungjo', serif"
 headingFontSizes = ["2.5rem", "1.75rem", "1.3rem", "1.1rem", "1rem", "0.9rem"]
 headingFontWeights = [700, 700, 600, 600, 600, 600]
 baseFontSize = 16

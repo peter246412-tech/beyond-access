@@ -1,0 +1,72 @@
+/* ─────────────────────────────────────────────────────────────
+   Beyond Access 화면 스타일 (이 파일 하나에만 CSS를 모읍니다)
+   app.py에서 st.html(Path(".streamlit/style.css")) 한 줄로 읽어 옵니다.
+   분석 코드와 섞이지 않도록, 화면 모양에 관한 규칙만 여기에 둡니다.
+   색의 뜻: 청록 = 접근, 주황 = 역량·격차, 회색 = 일반국민, 네이비 = 본문·선택한 계층
+   ───────────────────────────────────────────────────────────── */
+
+/* 1. 글꼴: 웹폰트 주소만 불러오고, 어떤 글꼴을 쓸지는 .streamlit/config.toml에서 정합니다. */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap");
+
+/* 2. 한글 줄바꿈: 단어 중간(예: '접/근')에서 줄이 바뀌지 않게 합니다. */
+p, li, td, th, h1, h2, h3, h4, h5 {
+  word-break: keep-all !important;
+  overflow-wrap: break-word;
+}
+
+/* 3. 키보드 초점 표시 (WCAG 1.4.11: 주변 색과 3:1 이상)
+      Streamlit 기본 테두리는 흰 배경에서 2.08:1이라 잘 안 보여, 네이비 2px 실선을 더합니다(14.4:1).
+      :focus-visible이라 마우스로 누를 때는 나타나지 않고 키보드로 이동할 때만 보입니다. */
+:focus-visible {
+  outline: 2px solid #1B2A41 !important;
+  outline-offset: 2px !important;
+}
+
+/* 4. 작은 설명 글씨(st.caption) 대비: 본문색 60% 투명(4.05:1) → 진한 회색(5.81:1) */
+[data-testid="stCaptionContainer"] {
+  opacity: 1 !important;
+  color: #5C6675 !important;
+}
+
+/* 5. 첫 화면: 접근과 역량 사이의 간격을 0~100 눈금 위에 보여 주는 그림 */
+/*    구조: 제목 → [라벨(점 왼쪽 위) · 눈금 막대 · 점 · 0~100 숫자 · 두 점 사이 괄호와 '차이' 글씨] → 주의 문구
+      점의 가로 위치는 app.py가 값 그대로 'left: 96.6%'처럼 넣습니다(값 = 위치). */
+.ba-gauge { margin: 0.75rem 0 0.5rem; padding: 0 0.6rem; color: #1B2A41; }
+.ba-gauge-title { font-size: 0.95rem; color: #5C6675; margin: 0 0 3.6rem; }
+.ba-scale { position: relative; height: 5.2rem; }
+.ba-track { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #D5DAE0; border-radius: 2px; }
+.ba-dot { position: absolute; top: -7px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%;
+          box-shadow: 0 0 0 3px #FFFFFF; }                       /* 점 둘레 흰 테두리로 막대와 분리 */
+.ba-dot--acc { background: #008C82; }                              /* 접근 = 청록 */
+.ba-dot--comp { background: #D9622B; }                             /* 역량 = 주황 */
+.ba-label { position: absolute; top: -3.1rem; transform: translateX(calc(-100% + 9px));  /* 막대 위, 오른쪽 끝을 점에 맞춤 */
+            white-space: nowrap; font-size: 1rem; line-height: 1.1; text-align: end; }
+.ba-label b { font-size: 2.25rem; font-weight: 700; margin-inline-start: 0.3rem; letter-spacing: -0.01em; }
+.ba-tick { position: absolute; top: 12px; transform: translateX(-50%); font-size: 0.75rem; color: #5C6675; }
+.ba-gap { position: absolute; top: 34px; height: 10px; border: 2px solid #B4561A; border-top: none; }
+.ba-gap-text { position: absolute; top: 50px; transform: translateX(-50%); white-space: nowrap;
+               color: #B4561A; font-weight: 700; font-size: 1.05rem; }
+.ba-gauge-note { font-size: 0.85rem; color: #5C6675; margin: 0.2rem 0 0; }
+@media (max-width: 640px) {                                        /* 좁은 화면: 숫자를 줄이고 '차이' 글씨를 두 줄로 */
+  .ba-label b { font-size: 1.5rem; }
+  .ba-label { top: -2.4rem; }
+  .ba-gauge-title { margin-bottom: 2.9rem; }
+  .ba-gap-text { white-space: normal; width: 6.5rem; text-align: center; font-size: 0.95rem; }
+}
+
+/* 6. STEP 번호: 실제 분석 순서이므로 크게 씁니다(장식용 영문 꼬리표 대신). */
+.ba-step-no { font-family: "Noto Serif KR", serif; font-weight: 700; font-size: 3.5rem; line-height: 1;
+              color: #5C6675; margin: 0; letter-spacing: -0.02em; }
+
+/* 7. 근거 상자: 칸의 위쪽 선 모양으로 근거의 종류를 구분합니다(칸 이름도 함께 씀 → 선 모양만으로 구분하지 않음).
+      관찰한 사실 = 실선, 이론 해석 = 점선, 설계 가설 = 파선.
+      st.container(key="ev-obs-…")처럼 key를 주면 Streamlit이 'st-key-ev-obs-…' 클래스를 붙여 줍니다. */
+[class*="st-key-ev-obs"], [class*="st-key-ev-int"], [class*="st-key-ev-hyp"] {
+  padding-top: 0.75rem;
+  border-top-width: 3px;
+  border-top-color: #1B2A41;
+}
+[class*="st-key-ev-obs"] { border-top-style: solid; }
+[class*="st-key-ev-int"] { border-top-style: dotted; }
+[class*="st-key-ev-hyp"] { border-top-style: dashed; }

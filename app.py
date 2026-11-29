@@ -26,13 +26,13 @@ from design_guide import DIRECTIONS, TASK_TYPES  # 설계 가설 문장·연구�
 # [수업 밖] st.set_page_config: 브라우저 탭 제목·아이콘·넓은 화면 배치. 맨 위에 한 번만 씁니다.
 st.set_page_config(page_title="Beyond Access", page_icon=":material/accessibility_new:",
                    layout="wide")
-# [수업 밖] 이 앱의 유일한 CSS입니다. 한글 문장이 단어 중간(예: '접/근')에서 줄바뀜되지 않게 합니다.
-# Streamlit 내부 이름이 아니라 HTML 기본 태그(p, li 등)만 가리키므로 버전이 바뀌어도 깨지지 않습니다.
-st.html("<style>p, li, td, th, h1, h2, h3, h4, h5 "
-        "{word-break: keep-all !important; overflow-wrap: break-word;}</style>")
+# [수업 밖] 화면 모양(CSS)은 .streamlit/style.css 한 파일에 모아 두고 여기서 한 줄로 읽어 옵니다.
+# st.html에 CSS 파일 경로(Path)를 주면 Streamlit이 <style>로 감싸 넣고, 화면 공간은 차지하지 않습니다.
+st.html(Path(__file__).parent / ".streamlit" / "style.css")
 
 # 색의 뜻을 한곳에서 정하고 모든 차트에서 같은 뜻으로 씁니다(10주차 color_discrete_map).
-COLORS = {"접근": "#0F8B8D", "활용": "#5F7FA3", "역량": "#E07B39"}  # 청록·블루그레이·주황
+# 세 색은 dataviz 검증 스크립트(validate_palette.js)로 색각이상에서도 구분되는지 확인한 값입니다.
+COLORS = {"접근": "#008C82", "활용": "#4C5FD5", "역량": "#D9622B"}  # 청록·블루·주황
 GAP_TEXT = "#B4561A"     # '격차' 글씨(주황보다 진하게 해서 흰 배경에서도 잘 읽히게)
 BASE = "#A9B2BD"         # 일반국민(비교 기준) = 회색
 FOCUS = "#1B2A41"        # 지금 비교하는 계층 = 네이비
@@ -45,7 +45,7 @@ GROUP_OPTIONS = GROUPS4 + ["4대 계층 평균"]
 SECTORS = ["접근", "활용", "역량"]
 HARD = "⑤ 이용방법이 어려워서"
 KNOW = "② 아직 AI에 대해 잘 몰라서"
-FONT = "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+FONT = "Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
 SOURCE = "출처: 과학기술정보통신부·NIA, 「2025 디지털정보격차 실태조사 보고서」(2026.3)"
 REPORT_URL = "https://www.nia.or.kr/site/nia_kor/ex/bbs/View.do?bcIdx=29168&cbIdx=81623&parentSeq=29168"
 # [수업 밖] 범례 클릭으로 선·막대를 숨기지 못하게 합니다(itemclick=False). 핵심 비교 대상이 사라지는 것을 막습니다.
@@ -87,23 +87,56 @@ def md(text):
     return text.replace("~", "\\~")
 
 
+STEP_NAMES = {"01": "문제 발견", "02": "사용자 분석", "03": "과업 분석", "04": "사용자 다양성",
+              "05": "인간–AI 상호작용", "06": "설계 시사점", "07": "후속 검증"}
+
+
 def step_intro(no, eng, title, anchor, message, scope):
-    """STEP 머리: 번호·HCI 단계 이름·자료 범위 → 질문(제목) → 핵심 메시지. 모든 STEP을 같은 모양으로 씁니다."""
+    """STEP 머리: 큰 번호 → 질문(제목) → 단계 이름·자료 범위 → 핵심 메시지. 모든 STEP을 같은 모양으로 씁니다."""
     st.space("large")
-    st.caption(f"STEP {no}  ·  {eng}  ·  {scope}")
+    # [수업 밖] 번호는 실제 분석 순서라 크게 씁니다. 모양은 style.css 6번의 'ba-step-no'.
+    st.html(f'<p class="ba-step-no">{no}</p>')
     st.header(title, anchor=anchor)
+    st.caption(f"{STEP_NAMES[no]} ({eng}), {scope}")
     st.markdown(f"#### {message}")
 
 
-def evidence(observed, interpretation, hypothesis, decision, verify):
-    """근거 상자. 관찰한 사실과 해석·가설을 섞지 않도록 모든 STEP에서 같은 세 칸으로 나눕니다."""
-    with st.container(border=True):
-        e1, e2, e3 = st.columns(3, gap="large")
-        e1.markdown(f":material/visibility: **Observed Evidence**  \n:gray[조사 데이터에서 관찰된 사실]\n\n{md(observed)}")
-        e2.markdown(f":material/psychology: **HCI Interpretation**  \n:gray[이론에 근거한 해석 가능성]\n\n{interpretation}")
-        e3.markdown(f":material/science: **Design Hypothesis**  \n:gray[검증이 필요한 설계 가설]\n\n{hypothesis}")
-        st.markdown(f":material/person_search: **이 결과로 정할 수 있는 것** · {decision}")
-        st.caption(f"한계 · {verify}")
+def evidence(no, observed, interpretation, hypothesis, decision, verify):
+    """근거 상자. 관찰한 사실과 해석·가설을 섞지 않도록 모든 STEP에서 같은 세 칸으로 나눕니다.
+    칸 위쪽 선 모양으로 근거의 종류를 구분합니다: 실선 = 관찰, 점선 = 해석, 파선 = 가설(style.css 7번)."""
+    e1, e2, e3 = st.columns(3, gap="large")
+    # [수업 밖] container(key=...)를 주면 Streamlit이 'st-key-…' 이름표를 붙여, CSS가 이 칸만 꾸밀 수 있습니다.
+    with e1.container(key=f"ev-obs-{no}"):
+        st.markdown(f"**관찰한 사실** (Observed Evidence)  \n:gray[조사 데이터에서 관찰된 사실]\n\n{md(observed)}")
+    with e2.container(key=f"ev-int-{no}"):
+        st.markdown(f"**이론 해석** (HCI Interpretation)  \n:gray[이론에 근거한 해석 가능성]\n\n{interpretation}")
+    with e3.container(key=f"ev-hyp-{no}"):
+        st.markdown(f"**설계 가설** (Design Hypothesis)  \n:gray[검증이 필요한 설계 가설]\n\n{hypothesis}")
+    st.markdown(f"**이 결과로 정할 수 있는 것** {decision}")
+    st.caption(f"한계: {verify}")
+
+
+def hero_gauge(acc, comp, year):
+    """첫 화면 그림: 0~100 눈금 위에 역량(주황)과 접근(청록)을 찍고, 두 점 사이 간격(차이)을 괄호로 표시합니다.
+    숫자는 CSV에서 계산한 값이고, 점의 가로 위치는 값 그대로 백분율(left: 96.6%)로 정합니다. 모양은 style.css 5번."""
+    gap = acc - comp
+    ticks = "".join(f'<span class="ba-tick" style="left:{t}%">{t}</span>' for t in range(0, 101, 10))
+    return f"""
+<figure class="ba-gauge" role="img"
+  aria-label="{year}년 일반국민을 100으로 둘 때 4대 정보취약계층의 접근 수준 {acc:.1f}, 역량 수준 {comp:.1f}, 두 지표의 차이 {gap:.1f}점">
+  <p class="ba-gauge-title">{year}년, 일반국민을 100으로 둘 때 4대 정보취약계층의 수준</p>
+  <div class="ba-scale">
+    <div class="ba-track"></div>
+    {ticks}
+    <div class="ba-label" style="left:{comp:.1f}%">역량<b>{comp:.1f}</b></div>
+    <div class="ba-label" style="left:{acc:.1f}%">접근<b>{acc:.1f}</b></div>
+    <div class="ba-dot ba-dot--comp" style="left:{comp:.1f}%"></div>
+    <div class="ba-dot ba-dot--acc" style="left:{acc:.1f}%"></div>
+    <div class="ba-gap" style="left:{comp:.1f}%; width:{gap:.1f}%"></div>
+    <div class="ba-gap-text" style="left:{(acc + comp) / 2:.1f}%">두 지표의 차이 {gap:.1f}점</div>
+  </div>
+  <p class="ba-gauge-note">두 상대 지표 사이의 점수 차이이며, '접근할 수 있는 사람 중 못 쓰는 사람의 비율'이 아닙니다.</p>
+</figure>"""
 
 
 def change_phrase(d):
@@ -167,31 +200,31 @@ s_row, e_row = avg.loc[start], avg.loc[end]
 gap_s = s_row["접근"] - s_row["역량"]
 gap_e = e_row["접근"] - e_row["역량"]
 
-st.caption("BEYOND ACCESS  ·  HCI 관점의 디지털 정보격차 데이터 리포트")
+st.caption("Beyond Access: HCI 관점에서 본 디지털 정보격차 데이터 리포트")
 st.title("기술은 왜 인간에게 적응을 요구하는가?", anchor=False)
 st.markdown("### :gray[디지털 정보격차와 AI 활용 장벽에 대한 인지과학적 고찰]")
 st.markdown("> **연구 질문** · 디지털 기술의 이용 역량 격차는 어떤 사용자 집단과 과업에서 나타나며, "
             "이러한 결과는 인간 중심 기술 설계에 어떤 시사점을 제공하는가?")
 
-# [수업 밖] st.container(horizontal=True): 카드를 가로로 놓고, 화면이 좁으면 다음 줄로 넘깁니다(숫자 잘림 방지).
+# 첫 화면의 핵심 그림: 접근과 역량 사이의 간격을 0~100 눈금 위에 보여 줍니다(숫자는 CSV에서 계산).
+st.html(hero_gauge(e_row["접근"], e_row["역량"], end))
+
+# [수업 밖] st.container(horizontal=True): 숫자를 가로로 놓고, 화면이 좁으면 다음 줄로 넘깁니다(숫자 잘림 방지).
 with st.container(horizontal=True):
     st.metric(f"접근 수준 · {end}", f"{e_row['접근']:.1f}", f"{e_row['접근'] - s_row['접근']:+.1f}",
-              border=True, width=180,
+              width=180,
               help="기기 보유·인터넷 상시 접속. 일반국민 = 100으로 둔 4대 정보취약계층 평균의 상대 수준")
     st.metric(f"역량 수준 · {end}", f"{e_row['역량']:.1f}", f"{e_row['역량'] - s_row['역량']:+.1f}",
-              border=True, width=180,
+              width=180,
               help="PC·모바일 기기를 다루는 능력. 일반국민 = 100으로 둔 상대 수준")
     st.metric("접근과 역량의 차이", f"{gap_e:.1f}점", f"{gap_e - gap_s:+.1f}",
-              delta_color="off", border=True, width=180,
+              delta_color="off", width=180,
               help="두 상대 지표 사이의 점수 차이입니다. '접근할 수 있는 사람 중 못 쓰는 사람의 비율'이 아닙니다.")
-    finding = st.container(border=True, width=330)
-with finding:
-    st.caption("핵심 발견")
-    st.markdown(
-        f"{end}년 4대 정보취약계층의 접근 수준은 일반국민의 **{e_row['접근']:.1f}%** 수준이지만, "
-        f"역량은 **{e_row['역량']:.1f}%** 수준에 머뭅니다. 두 지표의 차이는 "
-        f":orange[**{gap_e:.1f}점**]으로, {start}년({gap_s:.1f}점)과 비교해 {change_phrase(gap_e - gap_s)}.")
-st.caption(f"카드의 작은 숫자는 {start}년 대비 변화 · 단위: 일반국민 = 100으로 둔 상대 수준 · "
+st.markdown(
+    f"**핵심 발견** {end}년 4대 정보취약계층의 접근 수준은 일반국민의 **{e_row['접근']:.1f}%** 수준이지만, "
+    f"역량은 **{e_row['역량']:.1f}%** 수준에 머뭅니다. 두 지표의 차이는 "
+    f":orange[**{gap_e:.1f}점**]으로, {start}년({gap_s:.1f}점)과 비교해 {change_phrase(gap_e - gap_s)}.")
+st.caption(f"숫자 아래 작은 숫자는 {start}년 대비 변화 ·단위: 일반국민 = 100으로 둔 상대 수준 · "
            "4대 정보취약계층 = 장애인, 고령층(만 55세 이상), 저소득층(기초생활수급자), 농어민 · "
            "조사 대상 15,000명, 2025년 10–12월 대면 면접 · " + SOURCE)
 
@@ -249,8 +282,10 @@ if ds1 == "상대수준":
                    annotation_font_color=MUTED)
 # 범례 대신 선 끝에 이름과 값을 바로 적습니다(색을 기억하지 않아도 읽히게).
 for sec in SECTORS:
-    fig1.add_annotation(x=end, y=v1[sec], text=f"<b>{sec}</b> {v1[sec]:.1f}", showarrow=False,
-                        xanchor="left", xshift=12, font=dict(color=COLORS[sec], size=15))
+    # 글자는 본문색(대비 확보), 부문의 색은 글자 앞 ● 표시와 선이 맡습니다.
+    fig1.add_annotation(x=end, y=v1[sec], showarrow=False, xanchor="left", xshift=12,
+                        text=f"<span style='color:{COLORS[sec]}'>●</span> <b>{sec}</b> {v1[sec]:.1f}",
+                        font=dict(color=NAVY, size=15))
 # 접근과 역량 사이를 양쪽 화살표로 잇고 차이를 적습니다(10주차 add_annotation).
 gap1 = v1["접근"] - v1["역량"]
 fig1.add_annotation(x=end, y=v1["접근"], ax=end, ay=v1["역량"], axref="x", ayref="y",
@@ -274,6 +309,7 @@ if ds1 == "원점수":
 
 gap0 = v0["접근"] - v0["역량"]
 evidence(
+    "01",
     f"{start}→{end}년 변화는 " + ", ".join(f"{sec} {v1[sec] - v0[sec]:+.1f}" for sec in SECTORS) +
     f"입니다. 접근과 역량의 차이는 {gap0:.1f} → **{gap1:.1f}점**으로 {change_phrase(gap1 - gap0)}.",
     "기기와 인터넷이 갖춰진 뒤에도 남는 격차는 기술을 '실제로 쓰는 과정'에서 생길 가능성이 있습니다. "
@@ -311,6 +347,7 @@ else:
     w2 = s2.pivot_table(index="group", columns="sector", values="value")
     low = w2["역량"].idxmin()
     evidence(
+        "02",
         f"선택한 계층의 접근은 {w2['접근'].min():.1f}–{w2['접근'].max():.1f}로 고르지만, 역량은 "
         f"{w2['역량'].min():.1f}–{w2['역량'].max():.1f}로 **{w2['역량'].max() - w2['역량'].min():.1f}점** 벌어집니다. "
         f"역량이 가장 낮은 계층은 **{low}** ({w2.loc[low, '역량']:.1f})입니다.",
@@ -332,8 +369,9 @@ with st.expander(f"계층별 연도 추이 자세히 보기 ({start}–{end}년)
                         color_discrete_map=GROUP_COLORS, labels={"year": "연도", "value": "일반국민 = 100"})
         fig2b.update_traces(line_width=2.5, marker_size=8)
         for g, v in trend2[trend2["year"] == end].set_index("group")["value"].items():
-            fig2b.add_annotation(x=end, y=v, text=f"{g} {v:.1f}", showarrow=False, xanchor="left",
-                                 xshift=10, font=dict(color=GROUP_COLORS[g], size=13))
+            fig2b.add_annotation(x=end, y=v, showarrow=False, xanchor="left", xshift=10,
+                                 text=f"<span style='color:{GROUP_COLORS[g]}'>●</span> {g} {v:.1f}",
+                                 font=dict(color=NAVY, size=13))
         fig2b.add_hline(y=100, line_dash="dot", line_color=MUTED)
         fig2b.update_xaxes(dtick=1, tickformat="d", range=[start - 0.2, end + 0.5])
         fig2b.update_yaxes(range=[0, 108])
@@ -391,6 +429,7 @@ else:
     pattern = (f"이 조건에서는 의사소통 과업 '{comm}'({gap3[comm]:.1f}%p)의 격차가 기기 간 전환 과업 "
                f"'{move}'({gap3[move]:.1f}%p)보다 크거나 같아, 유형에 따른 차이가 나타나지 않습니다{NOTE}.")
 evidence(
+    "03",
     f"{device}에서 {target3}의 격차는 **{gap3.index[0]}** {gap3.iloc[0]:.1f}%p로 가장 크고, "
     f"**{gap3.index[-1]}** {gap3.iloc[-1]:.1f}%p로 가장 작습니다(7개 평균 {avg_gap3:.1f}%p). {pattern}",
     "두 기기와 서로 다른 저장 구조를 오가는 과업은 여러 정보를 동시에 붙잡아 두어야 해 작업기억 부담이 클 수 "
@@ -436,6 +475,7 @@ comp4 = elder_all[(elder_all["sector"] == "역량") & elder_all["item"].isin(["�
 spread = comp4.groupby("item")["value"].max() - comp4.groupby("item")["value"].min()  # 기준별 최고 − 최저
 cur = s4[s4["sector"] == "역량"].set_index("group")["value"]
 evidence(
+    "04",
     f"{split}에 따라 고령층의 역량은 {cur.min():.1f} ({cur.idxmin()})에서 {cur.max():.1f} ({cur.idxmax()})까지 "
     f"**{cur.max() - cur.min():.1f}점** 벌어집니다. 기준별 역량 차이는 연령 {spread['연령']:.1f}점, "
     f"월가구소득 {spread['월가구소득']:.1f}점, 성별 {spread['성별']:.1f}점입니다.",
@@ -453,7 +493,7 @@ step_intro("05", "Human–AI Interaction", "AI 시대에도 격차는 존재하�
            "2025년 · 보고서 부록 1")
 
 target5 = st.selectbox("일반국민과 비교할 계층", GROUP_OPTIONS, index=1, key="target5")
-g1, g2 = st.columns(2, border=True)   # 관련된 숫자끼리 묶습니다: 경험률 / 배우는 것에 대한 자신감
+g1, g2 = st.columns(2, gap="large")   # 관련된 숫자끼리 묶습니다: 경험률 / 배우는 것에 대한 자신감
 with g1:
     st.markdown("**AI 서비스를 써 본 적이 있다**")
     a, b = st.columns(2)
@@ -513,6 +553,7 @@ with right:
 
 top_t = reasons_wide[target5].idxmax()
 evidence(
+    "05",
     f"**{hi}**은 역량이 {comp25[hi]:.1f}로 일반국민에 가깝지만 AI 경험률은 {ai_exp[hi]:.1f}%입니다"
     f"(일반국민 {ai_exp['일반국민']:.1f}%). 비이용자 중 '이용방법이 어려워서'는 {target5}"
     f"(**{reasons_wide.loc[HARD, target5]:.1f}%**)와 일반국민(**{reasons_wide.loc[HARD, '일반국민']:.1f}%**) "
@@ -534,7 +575,7 @@ step_intro("06", "Design Implications", "기술이 인간에게 적응하려면?
 st.markdown("##### 설계 의사결정 지원")
 st.caption("대상 집단과 서비스 유형을 고르면 위 STEP의 데이터에서 관련 지표를 모으고, 그 지표에 연결된 설계 가설을 보여 줍니다. "
            "추천 점수나 새로운 통계는 만들지 않았습니다.")
-q1, q2, _ = st.columns([1, 1, 1])
+q1, q2, _ = st.columns([1, 1.6, 0.4])   # 서비스 유형 버튼 3개가 768px 화면에서도 잘리지 않을 폭
 who = q1.selectbox("대상 집단", GROUP_OPTIONS, index=1, key="dds_group")
 service = q2.segmented_control("서비스 유형", ["모바일 앱", "PC·웹", "AI 서비스"],
                                default="모바일 앱", required=True, key="dds_service")
@@ -600,10 +641,11 @@ with right:
                 "- 비교: 현재 화면 vs 아래 설계 가설을 적용한 화면")
 
 st.markdown(f"**검토할 HCI 설계 방향 (가설)** · {focus_title}")
-for col, item in zip(st.columns(len(focus), border=True), focus):
+for i, (col, item) in enumerate(zip(st.columns(len(focus), gap="large"), focus)):
     direction, theory, question = DIRECTIONS[item]   # design_guide.py에 미리 적어 둔 문장
     who_v, gen_v = focus_vals[item]
-    with col:
+    with col.container(key=f"ev-hyp-dds-{i}"):       # 설계 가설이므로 근거 상자와 같은 파선 표시
+        st.markdown("**설계 가설**")
         st.caption(md(f"근거 데이터 · {item}: {who} {who_v:.1f}% / 일반국민 {gen_v:.1f}%"))
         st.markdown(f"**{direction}**")
         st.markdown(f":gray-badge[이론 근거] {theory}")
