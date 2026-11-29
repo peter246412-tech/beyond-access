@@ -571,7 +571,7 @@ with right:
                   category_orders={"이유": order5, "group": [target5, "일반국민"]},
                   labels={"value": "응답 비율(%)", "이유": "", "group": ""})
     fig5.update_traces(textposition="outside", cliponaxis=False)
-    fig5.update_xaxes(range=[0, 75])
+    fig5.update_xaxes(range=[0, 80])   # 막대 끝 값 글자(최대 62.0)가 좁은 화면에서도 잘리지 않게 여유
     fig5.update_layout(legend_traceorder="reversed")  # 범례 순서 = 막대 위아래 순서
     st.markdown("**AI를 쓰지 않는 이유**")
     st.caption(f"AI를 써 본 적 없는 응답자 중 비율(%) · 복수응답 · {target5}에서 많이 고른 이유가 위")

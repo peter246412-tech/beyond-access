@@ -137,7 +137,8 @@ p, li, td, th, h1, h2, h3, h4, h5 {
 [data-testid="stSidebar"] :focus-visible { outline-color: #7FD8CE !important; }             /* 초점 테두리 9.3:1 */
 
 /* 12-3. 흰 카드: 차트·관찰한 사실·사용자 카드·요약 칸·펼쳐보기 (회색 바탕과 구분) */
-[data-testid="stPlotlyChart"] { background: #FFFFFF; border: 1px solid #E1E7ED; border-radius: 12px; padding: 14px 10px 6px; }
+/* 좌우 안쪽 여백은 0: Plotly 그림은 카드 바깥 폭에 맞춰 그려지므로, 여백을 주면 오른쪽 값 글자가 잘림 */
+[data-testid="stPlotlyChart"] { background: #FFFFFF; border: 1px solid #E1E7ED; border-radius: 12px; padding: 14px 0 6px; overflow: hidden; }
 [class*="st-key-ev-obs"] { background: #FFFFFF; border: 1px solid #E1E7ED; border-top: 3px solid #1B2A41;
                             border-radius: 12px; padding: 1rem 1.25rem; }
 [class*="st-key-persona-"], [class*="st-key-dds-sum-"] { background: #FFFFFF; border-color: #E1E7ED; border-radius: 12px; }
