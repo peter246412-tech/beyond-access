@@ -64,7 +64,7 @@ def test_계층을_모두_해제해도_앱이_멈추지_않는다():
     at = run_app(groups=[])
     assert any("하나 이상 고르면" in i.value for i in at.info)
     assert len(at.metric) >= 3 + 4      # 다른 STEP의 숫자 카드도 그대로 나옴
-    assert any("기술이 인간에게 적응하려면?" in h.value for h in at.header)
+    assert any(h.value == "UX 리서치 플래너: 누구를, 어떤 과업으로 조사할까?" for h in at.header)   # 끝까지 그려짐
 
 
 @pytest.mark.parametrize("k", [1, 2, 3, 4, 5])
@@ -115,9 +115,13 @@ def test_AI_경험률_막대는_CSV_값이고_역량이_높은_계층부터다()
 def test_첫_화면에_정체성_문구와_STEP06_바로가기가_있다():
     at = run_app()
     html = " ".join(str(h.value) for h in at.get("html"))
-    assert "공공데이터 기반 인간 중심 서비스 설계 의사결정 지원 대시보드" in html
+    assert "공공데이터 기반 UX 리서치 계획 도구" in html
+    # 다섯 질문에 한 문장씩 답한다(누가·언제·어떤 문제·보고서와 다른 점·무엇을 얻나)
+    for q in ["누가 쓰나", "언제 쓰나", "어떤 문제를 푸나", "보고서와 다른 점", "무엇을 얻나"]:
+        assert f"<dt>{q}</dt>" in html, q
+    assert "조사 계획 만들기 → STEP 06" in html
     assert html.count('href="#step6"') >= 2          # 첫 줄 버튼 + 사용자 카드 아래 버튼
-    assert any(h.value == "설계 의사결정 지원: 기술이 인간에게 적응하려면?" for h in at.header)
+    assert any(h.value == "UX 리서치 플래너: 누구를, 어떤 과업으로 조사할까?" for h in at.header)
 
 
 def test_화면에_영어_라벨이_없고_해석은_펼쳐보기에_있다():
@@ -133,12 +137,14 @@ def test_화면에_영어_라벨이_없고_해석은_펼쳐보기에_있다():
     assert any(l.startswith("활용 시나리오와 화면 시안 보기") for l in labels)
 
 
-def test_사용자_카드_3개가_있다():
+def test_사용자_카드는_핵심_1명과_보조_3명이다():
     at = run_app()
     text = " ".join(m.value for m in at.markdown)
-    for role in ["UX/UI 디자이너", "서비스 기획자", "UX 연구자"]:
+    for role in ["UX 리서처", "UX/UI 디자이너", "IT·AI 서비스 기획자", "디지털 포용 정책 담당자"]:
         assert f"**{role}**" in text, role
-    assert text.count(":gray[목적]") == 3 and text.count(":gray[얻는 결과]") == 3
+    assert text.count(":gray[목적]") == 4 and text.count(":gray[얻는 결과]") == 4
+    captions = [c.value for c in at.caption]
+    assert captions.count("핵심 사용자") == 1 and captions.count("보조 사용자") == 3
 
 
 def test_STEP03과_06에_우선순위_안내가_있다():
@@ -203,22 +209,21 @@ def test_빈_선택의_표는_안내를_보여준다():
     assert any("해당하는 데이터가 없습니다" in i.value for i in at.info)
 
 
-@pytest.mark.parametrize("service", ["모바일 앱", "PC·웹", "AI 서비스"])
-@pytest.mark.parametrize("who", OPTIONS)
+@pytest.mark.parametrize("service", ["모바일", "PC·웹", "AI"])
+@pytest.mark.parametrize("who", ["고령층", "저소득층", "장애인", "농어민"])
 def test_설계_의사결정_지원_모든_조합(service, who):
+    """STEP 06 UX 리서치 플래너: 모든 조합에서 6개 섹션이 나오고, 표의 숫자는 CSV 값 그대로다."""
     at = run_app(dds_group=who, dds_service=service)
+    assert not at.exception
     text = " ".join(m.value for m in at.markdown)
-    assert ":orange-badge[가설] **검토할 HCI 설계 방향**" in text
-    # STEP 06 결정 요약 4칸이 모든 조합에서 나온다(머리글은 caption, 내용은 markdown)
-    captions = " ".join(c.value for c in at.caption)
-    for head in ["조사 대상 · 조사 데이터", "우선 검토 과업 · 조사 데이터", "설계 가설 · 가설 · 검증 전",
-                 "검증 방법 · 후속 연구 계획"]:
-        assert head in captions, head
-    assert f"**{who}** · " in text                                   # 조사 대상 칸에 선택한 집단
+    for title in ["1. 근거 데이터", "2. 참가자 모집 조건", "3. 우선 검토할 테스트 과업", "4. 인터뷰 질문",
+                  "5. 설계 가설", "6. 측정 방법과 한계"]:
+        assert f"##### {title}" in text, title
+    assert ":orange-badge[설계 가설]" in text and ":blue-badge[데이터 사실]" in text
     # 표의 모든 숫자는 CSV 값 그대로여야 합니다(새 수치를 만들지 않음)
     shown = [d.value for d in at.dataframe if "지표" in d.value.columns][0]
     csv_values = set(DATA["value"].round(1)) | {100.0}
-    assert set(shown.iloc[:, 1].round(1)) <= csv_values and set(shown.iloc[:, 2].round(1)) <= csv_values
+    assert set(shown[who].round(1)) <= csv_values and set(shown["일반국민"].round(1)) <= csv_values
 
 
 def test_설계_문장은_데이터의_모든_항목에_있다():

@@ -20,7 +20,9 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from design_guide import DIRECTIONS, TASK_TYPES  # 설계 가설 문장·연구자 정의 과업 분류(계산 없음)
+import planner as P              # STEP 06 UX 리서치 플래너의 계산(CSV 값 → 조사 계획)
+import research_rules as R       # 플래너의 규칙·문장 틀(dict)
+from design_guide import TASK_TYPES  # 연구자 정의 과업 분류(계산 없음)
 
 # ── 0. 페이지 설정과 공통 상수 ───────────────────────────────────
 # [수업 밖] st.set_page_config: 브라우저 탭 제목·아이콘·넓은 화면 배치. 맨 위에 한 번만 씁니다.
@@ -90,7 +92,7 @@ def md(text):
 
 
 STEP_NAMES = {"01": "문제 발견", "02": "사용자 분석", "03": "과업 분석", "04": "사용자 다양성",
-              "05": "인간–AI 상호작용", "06": "설계 의사결정 지원", "07": "후속 검증"}
+              "05": "인간–AI 상호작용", "06": "UX 리서치 플래너", "07": "후속 검증"}
 
 
 def step_intro(no, title, anchor, message, scope, badge=""):
@@ -198,7 +200,7 @@ with st.sidebar:
                 "[STEP 03 과업 분석](#step3) :orange-badge[핵심]  \n"
                 "[STEP 04 사용자 다양성](#step4)  \n"
                 "[STEP 05 인간–AI 상호작용](#step5) :orange-badge[핵심]  \n"
-                "[STEP 06 설계 의사결정 지원](#step6) :blue-badge[핵심 기능]  \n"
+                "[STEP 06 UX 리서치 플래너](#step6) :blue-badge[핵심 기능]  \n"
                 "[STEP 07 후속 검증](#step7)  \n"
                 "[데이터와 출처](#data)")
     st.caption("각 차트의 조건은 차트 바로 위에서 바꿀 수 있습니다.")
@@ -213,8 +215,16 @@ gap_e = e_row["접근"] - e_row["역량"]
 
 # 히어로: 정체성 문구·바로가기·제목·부제·눈금을 하나의 네이비 판으로 묶습니다(모양은 style.css 12-1).
 with st.container(key="hero"):
-    st.html('<p class="ba-identity">공공데이터 기반 인간 중심 서비스 설계 의사결정 지원 대시보드'
-            '<a class="ba-cta" href="#step6">STEP 06 설계 의사결정 지원 바로가기</a></p>')
+    # 이 도구가 무엇인지 다섯 질문에 한 문장씩 답합니다(2열 배치, 좁은 화면에서는 1열. 모양은 style.css 13번).
+    ABOUT = [("누가 쓰나", "UX 리서처가 씁니다."),
+             ("언제 쓰나", "사용자 조사 초기 단계에 씁니다."),
+             ("어떤 문제를 푸나", "조사 대상·과업의 근거 찾는 시간을 줄입니다."),
+             ("보고서와 다른 점", "집단·서비스를 고르면 조사 계획이 됩니다."),
+             ("무엇을 얻나", "조사 계획서 초안(.md)을 내려받습니다.")]
+    about = "".join(f"<div><dt>{q}</dt><dd>{a}</dd></div>" for q, a in ABOUT)
+    st.html('<div class="ba-identity"><p class="ba-identity-title">공공데이터 기반 UX 리서치 계획 도구'
+            '<a class="ba-cta" href="#step6">조사 계획 만들기 → STEP 06</a></p>'
+            f'<dl class="ba-about">{about}</dl></div>')
     st.title("기술은 왜 인간에게 적응을 요구하는가?", anchor=False)
     st.markdown("### :gray[접근 이후에 남는 격차: 공공데이터로 본 디지털·AI 이용 장벽]")
     # 첫 화면의 핵심 그림: 접근과 다루는 능력(역량) 사이의 간격을 0~100 눈금 위에 보여 줍니다(숫자는 CSV에서 계산).
@@ -232,25 +242,29 @@ with st.container(horizontal=True):
               delta_color="off", width=180,
               help="두 지표 사이의 점수 차이입니다. '접근할 수 있는 사람 중 못 쓰는 사람의 비율'이 아닙니다.")
 
-# 누가, 무엇을 위해 쓰는가: 핵심 사용자 3명의 목적과 얻는 결과(사용 예시이며 조사 데이터가 아님)
-st.subheader("누가 이 데이터로 무엇을 결정하는가", anchor="users")
-PERSONAS = [
-    ("UX/UI 디자이너", "어떤 화면·과업부터 고칠지 정한다",
-     "격차가 큰 과업 상위 3개와 연결된 설계 가설", "STEP 03 · 06"),
-    ("서비스 기획자", "새 서비스(AI 등)의 이용 장벽을 파악한다",
-     "계층별 비이용 이유와 장벽 종류(비용·기기 vs 이해·사용)", "STEP 05 · 06"),
-    ("UX 연구자", "누구를 모집하고 무엇을 측정할지 정한다",
-     "우선 조사 집단(연령·소득), 테스트 과업, 측정 지표", "STEP 04 · 07"),
+# 누가, 무엇을 위해 쓰는가: 핵심 사용자 1명 + 보조 사용자 3명(사용 예시이며 조사 데이터가 아님)
+st.subheader("누가 이 도구로 무엇을 정하는가", anchor="users")
+PERSONAS = [  # (구분, 역할, 목적, 얻는 결과, 관련 STEP)
+    ("핵심 사용자", "UX 리서처", "누구를 모집하고 어떤 과업으로 조사할지 정한다",
+     "근거 데이터·모집 조건·테스트 과업·인터뷰 질문·설계 가설을 담은 조사 계획서 초안", "STEP 06 (근거: STEP 02–05)"),
+    ("보조 사용자", "UX/UI 디자이너", "어떤 화면·과업부터 살펴볼지 정한다",
+     "격차가 큰 과업과 연결된 설계 가설", "STEP 03 · 06"),
+    ("보조 사용자", "IT·AI 서비스 기획자", "새 서비스(AI 등)의 이용 장벽을 파악한다",
+     "집단별 AI 미이용 이유와 장벽 종류", "STEP 05 · 06"),
+    ("보조 사용자", "디지털 포용 정책 담당자", "교육·지원 대상을 정할 참고 자료를 찾는다",
+     "집단·과업별 격차와 집단 안의 차이", "STEP 02 · 04"),
 ]
-for col, (role, goal, gets, where) in zip(st.columns(3, gap="medium"), PERSONAS):
+for col, (kind, role, goal, gets, where) in zip(st.columns([1.5, 1, 1, 1], gap="medium"), PERSONAS):
     # height="stretch": 같은 줄의 카드가 가장 긴 카드 높이에 맞춰 늘어나 아래 끝이 가지런해집니다.
-    with col.container(key=f"persona-{role}", height="stretch"):
+    core = "core" if kind == "핵심 사용자" else "sub"
+    with col.container(key=f"persona-{core}-{role}", height="stretch"):
+        st.caption(kind)
         st.markdown(f"**{role}**")
         st.markdown(f":gray[목적] {goal}")
         st.markdown(f":gray[얻는 결과] {gets}")
         st.caption(where)
-st.html('<a class="ba-cta ba-cta--block" href="#step6">STEP 06 설계 의사결정 지원에서 대상 집단과 서비스를 골라 보기</a>')
-st.caption("보조 사용자: 디지털 포용 정책 담당자 · 디지털 교육기관. 카드는 사용 예시이며 조사 데이터가 아닙니다.")
+st.html('<a class="ba-cta ba-cta--block" href="#step6">조사 계획 만들기 → STEP 06 UX 리서치 플래너</a>')
+st.caption("카드는 사용 예시이며 조사 데이터가 아닙니다.")
 
 # 조사 정보와 읽는 법: 연구 질문·핵심 발견·조사 설명·한눈에 보기 표·읽는 법을 펼쳐보기 하나에 모읍니다(내용은 그대로).
 low4 = comp25[GROUPS4].idxmin()
@@ -272,7 +286,7 @@ with st.expander("조사 정보와 읽는 법", icon=":material/info:"):
 | 누구에게 나타나는가? | 역량이 가장 낮은 계층은 {low4}({comp25[low4]:.1f})이고, 고령층 안에서도 소득에 따라 {inc.min():.1f}–{inc.max():.1f}로 다릅니다. | [STEP 02](#step2) · [04](#step4) |
 | 어떤 과업에서? | 모바일에서 고령층의 격차는 '{mob_gap_elder.index[-1]}' {mob_gap_elder.iloc[-1]:.1f}%p, '{mob_gap_elder.index[0]}' {mob_gap_elder.iloc[0]:.1f}%p입니다. AI 경험률은 고령층 {ai_exp['고령층']:.1f}%, 일반국민 {ai_exp['일반국민']:.1f}%입니다. | [STEP 03](#step3) · [05](#step5) |
 | 어떻게 설계할까? | 기억보다 인식, 익숙한 정신 모형 활용, 단계 안내와 오류 복구 (검증이 필요한 가설) | [STEP 06](#step6) |
-| 누가 무엇을 정하나? | 디자이너·UX 연구자·기획자가 조사 대상, 테스트 과업, 설계 가설, 평가 계획을 정하는 출발점 | [STEP 06](#step6) · [07](#step7) |
+| 누가 무엇을 정하나? | UX 리서처가 조사 대상, 테스트 과업, 인터뷰 질문, 설계 가설을 정하는 출발점(디자이너·기획자도 참고) | [STEP 06](#step6) · [07](#step7) |
 """))
     st.info("각 STEP은 **관찰한 사실**(조사 데이터에서 확인한 내용)을 먼저 보여 주고, **이론 해석**(이론에 근거한 해석 가능성)과 "
             "**설계 가설**(검증이 필요한 가설)은 '해석·가설·한계 보기'에 담았습니다. NIA 조사는 작업기억이나 인지 부하를 "
@@ -410,32 +424,42 @@ k1, k2, _ = st.columns([1, 1, 1])
 device = k1.segmented_control("기기", ["모바일", "PC"], default="모바일", required=True, key="device")
 target3 = k2.selectbox("일반국민과 비교할 계층", GROUP_OPTIONS, index=1, key="target3")
 
-dev = ability[ability["sector"] == device]
-wide3 = dev.pivot_table(index="item", columns="group", values="value")
-avg_gap3 = wide3.loc["7개 항목 평균", "일반국민"] - wide3.loc["7개 항목 평균", target3]
-wide3 = wide3.drop("7개 항목 평균")
-gap3 = (wide3["일반국민"] - wide3[target3]).sort_values(ascending=False)  # 격차가 큰 과업부터
-s3 = dev[dev["group"].isin(["일반국민", target3]) & (dev["item"] != "7개 항목 평균")].copy()
-s3["유형"] = s3["item"].map(lambda i: TASK_TYPES[i][0])   # 연구자 정의 분류(조사 데이터 아님)
+def task_rows(device, group):
+    """STEP 03·06 공통: 선택한 기기의 7개 과업에서 일반국민과 group의 값, 격차(격차가 큰 순서), 7개 평균 격차."""
+    dev = ability[ability["sector"] == device]
+    wide = dev.pivot_table(index="item", columns="group", values="value")
+    avg_gap = wide.loc["7개 항목 평균", "일반국민"] - wide.loc["7개 항목 평균", group]
+    wide = wide.drop("7개 항목 평균")
+    gap = (wide["일반국민"] - wide[group]).sort_values(ascending=False)  # 격차가 큰 과업부터
+    rows = dev[dev["group"].isin(["일반국민", group]) & (dev["item"] != "7개 항목 평균")].copy()
+    rows["유형"] = rows["item"].map(lambda i: TASK_TYPES[i][0])   # 연구자 정의 분류(조사 데이터 아님)
+    return rows, gap, avg_gap
 
 
-def task_label(i):
-    """축 이름: 과업 이름 / 회색 = 상호작용 유형(연구자 분류) / 주황 = 격차(조사 데이터)"""
-    return (f"{i}<br><span style='color:{MUTED}'>{TASK_TYPES[i][0]}</span> · "
-            f"<span style='color:{GAP_TEXT}'><b>{gap_label(gap3[i])}</b></span>")
+def task_chart(rows, group, gap):
+    """STEP 03·06 공통 가로 막대: 일반국민(회색) vs group(네이비), 격차가 큰 과업이 위.
+    rows에 축 이름('과업' 열)을 붙입니다(STEP 03 표에서는 이 열을 빼고 보여 줌)."""
+    def task_label(i):
+        """축 이름: 과업 이름 / 회색 = 상호작용 유형(연구자 분류) / 주황 = 격차(조사 데이터)"""
+        return (f"{i}<br><span style='color:{MUTED}'>{TASK_TYPES[i][0]}</span> · "
+                f"<span style='color:{GAP_TEXT}'><b>{gap_label(gap[i])}</b></span>")
+
+    rows["과업"] = rows["item"].map(task_label)
+    # [수업 밖] orientation="h": 과업 이름이 길어 막대를 가로로 눕힙니다.
+    # 가로 막대에서는 category_orders의 첫 항목이 맨 위에 옵니다 → 격차가 큰 과업부터 넣습니다.
+    fig = px.bar(rows, x="value", y="과업", color="group", orientation="h", barmode="group",
+                 text_auto=".1f", color_discrete_map={"일반국민": BASE, group: FOCUS},
+                 category_orders={"과업": [task_label(i) for i in gap.index], "group": [group, "일반국민"]},
+                 labels={"value": "'할 수 있다' 응답 비율(%)", "과업": "", "group": ""})
+    fig.update_traces(textposition="outside", cliponaxis=False)
+    fig.update_xaxes(range=[0, 100])
+    # [수업 밖] traceorder="reversed": 범례 순서를 막대의 위아래 순서(일반국민이 위)와 맞춥니다.
+    fig.update_layout(legend_traceorder="reversed")
+    return fig
 
 
-s3["과업"] = s3["item"].map(task_label)
-# [수업 밖] orientation="h": 과업 이름이 길어 막대를 가로로 눕힙니다.
-# 가로 막대에서는 category_orders의 첫 항목이 맨 위에 옵니다 → 격차가 큰 과업부터 넣습니다.
-fig3 = px.bar(s3, x="value", y="과업", color="group", orientation="h", barmode="group",
-              text_auto=".1f", color_discrete_map={"일반국민": BASE, target3: FOCUS},
-              category_orders={"과업": [task_label(i) for i in gap3.index], "group": [target3, "일반국민"]},
-              labels={"value": "'할 수 있다' 응답 비율(%)", "과업": "", "group": ""})
-fig3.update_traces(textposition="outside", cliponaxis=False)
-fig3.update_xaxes(range=[0, 100])
-# [수업 밖] traceorder="reversed": 범례 순서를 막대의 위아래 순서(일반국민이 위)와 맞춥니다.
-fig3.update_layout(legend_traceorder="reversed")
+s3, gap3, avg_gap3 = task_rows(device, target3)
+fig3 = task_chart(s3, target3, gap3)
 st.caption(f"현재 보는 것: {device} · 일반국민과 {target3} · 격차가 큰 과업이 위 · "
            "회색 글씨 = 상호작용 유형(연구자 분류), 주황 글씨 = 격차(조사 데이터)")
 show(style(fig3, "", "'할 수 있다' 응답 비율(%)", height=600, legend=True))
@@ -513,6 +537,24 @@ evidence(
     "연령과 소득은 서로 겹쳐 있어(나이가 많을수록 소득이 낮은 경향) 집계표로 각각의 영향을 나눌 수 없습니다. "
     "고령층 = 일반국민 표본 중 만 55세 이상 2,300명. 보고서 제3-2장 표 1 (p.84)")
 
+def reason_chart(group, bold, mark=""):
+    """STEP 05·06 공통 가로 막대: AI 미이용 이유, 일반국민(회색) vs group(네이비), group이 많이 고른 이유가 위.
+    bold 이유는 글자를 굵게 하고 mark(예: ' · 장애인 3위')를 붙여 찾기 쉽게 합니다(색만으로 구분하지 않음)."""
+    reasons = data[(data["dataset"] == "AI비이용이유") & data["group"].isin(["일반국민", group])].copy()
+    # 가로 막대에서는 첫 항목이 맨 위 → 많이 고른 이유부터(내림차순) 넣습니다.
+    order = reasons[reasons["group"] == group].sort_values("value", ascending=False)["item"].tolist()
+    label = {i: (f"<b>{i}{mark}</b>" if i == bold else i) for i in order}
+    reasons["이유"] = reasons["item"].map(label)
+    fig = px.bar(reasons, x="value", y="이유", color="group", orientation="h", barmode="group",
+                 text_auto=".1f", color_discrete_map={"일반국민": BASE, group: FOCUS},
+                 category_orders={"이유": [label[i] for i in order], "group": [group, "일반국민"]},
+                 labels={"value": "응답 비율(%)", "이유": "", "group": ""})
+    fig.update_traces(textposition="outside", cliponaxis=False)
+    fig.update_xaxes(range=[0, 80])   # 막대 끝 값 글자(최대 62.0)가 좁은 화면에서도 잘리지 않게 여유
+    fig.update_layout(legend_traceorder="reversed")  # 범례 순서 = 막대 위아래 순서
+    return fig, reasons
+
+
 # ── STEP 05. 인간–AI 상호작용 (막대 + 가로 막대) ★핵심 ────────────
 step_intro("05", "AI 시대에도 격차는 존재하는가?", "step5",
            "AI를 쓰지 않는 이유가 계층마다 다릅니다: 저소득층은 비용·기기, 고령층은 쓰는 법·어려움.",
@@ -560,19 +602,7 @@ with left:
                "괄호 = 기존 역량(일반국민 = 100) · 네이비 = 선택한 계층")
     show(style(fig5a, "AI 서비스 경험률 (%)", height=420))
 with right:
-    reasons = data[(data["dataset"] == "AI비이용이유") & data["group"].isin(["일반국민", target5])].copy()
-    # 가로 막대에서는 첫 항목이 맨 위 → 많이 고른 이유부터(내림차순) 넣습니다.
-    order5 = reasons[reasons["group"] == target5].sort_values("value", ascending=False)["item"].tolist()
-    # '이용방법이 어려워서'는 글자를 굵게 해서 찾기 쉽게 합니다.
-    reasons["이유"] = reasons["item"].where(reasons["item"] != HARD, f"<b>{HARD}</b>")
-    order5 = [f"<b>{x}</b>" if x == HARD else x for x in order5]
-    fig5 = px.bar(reasons, x="value", y="이유", color="group", orientation="h", barmode="group",
-                  text_auto=".1f", color_discrete_map={"일반국민": BASE, target5: FOCUS},
-                  category_orders={"이유": order5, "group": [target5, "일반국민"]},
-                  labels={"value": "응답 비율(%)", "이유": "", "group": ""})
-    fig5.update_traces(textposition="outside", cliponaxis=False)
-    fig5.update_xaxes(range=[0, 80])   # 막대 끝 값 글자(최대 62.0)가 좁은 화면에서도 잘리지 않게 여유
-    fig5.update_layout(legend_traceorder="reversed")  # 범례 순서 = 막대 위아래 순서
+    fig5, reasons = reason_chart(target5, HARD)   # '이용방법이 어려워서'를 굵게
     st.markdown("**AI를 쓰지 않는 이유**")
     st.caption(f"AI를 써 본 적 없는 응답자 중 비율(%) · 복수응답 · {target5}에서 많이 고른 이유가 위")
     show(style(fig5, "", "응답 비율(%) · AI 비이용자 중", height=420, legend=True))
@@ -601,8 +631,8 @@ evidence(
        f" {target5}에서 가장 많이 고른 이유는 '{top_t}' ({reasons_wide.loc[top_t, target5]:.1f}%)입니다."),
     f"2025년 기준 AI 이용에도 격차가 있으며, 그 장벽은 한 종류가 아닐 수 있습니다. {hi}에서는 STEP 01에서 거의 "
     "해결된 것으로 보이는 '접근' 문제(비용·기기)가 AI 이용에서는 장벽으로 나타날 가능성이 있습니다. 고령층에서는 AI가 무엇을 하는지에 대한 정신 모형, 발견 가능성·학습 "
-    "용이성의 문제일 가능성이 있습니다(Norman, 2013; Nielsen, 1993). 두 계층 모두 '필요성이 없어서'가 가장 많아, "
-    "가치를 알리는 첫 이용(온보딩)도 함께 봐야 합니다.",
+    f"용이성의 문제일 가능성이 있습니다(Norman, 2013; Nielsen, 1993). {hi}과 고령층은 '필요성이 없어서'가 1위라"
+    "(장애인은 '잘 몰라서'가 1위), 가치를 알리는 첫 이용(온보딩)도 함께 봐야 합니다.",
     "장벽의 종류에 맞춘 개입이 효과가 다르다. 고령층 비이용자에게는 활용 예시와 추천 질문을 보여 주는 온보딩이 "
     f"빈 입력창보다 첫 과업 성공률을 높이고, {hi}에게는 화면 개선보다 비용·기기 조건(무료 범위 안내, 이미 쓰는 "
     "기기·메신저 안에서 이용)이 먼저 이용으로 이어진다.",
@@ -611,111 +641,84 @@ evidence(
     "'어렵다'는 응답은 인지 부하 측정값이 아닙니다. 계층마다 연령 구성이 달라(장애인 7–69세, 저소득층 7–74세, "
     "농어민 15세 이상, 고령층 55세 이상) 계층 간 차이에는 연령 차이도 섞여 있습니다. 보고서 부록1 그림 1·3·7 (p.293–299)")
 
-# ── STEP 06. 설계 시사점: 설계 의사결정 지원 + 활용 시나리오 ─────
-step_intro("06", "설계 의사결정 지원: 기술이 인간에게 적응하려면?", "step6",
-           "대상과 서비스를 고르면 조사 대상·과업·가설·검증 방법을 한 번에 정리합니다.",
+# ── STEP 06. UX 리서치 플래너 ★핵심 기능 ───────────────────────────
+# 계산은 planner.py, 규칙·문장 틀은 research_rules.py에 있습니다. 여기서는 그 결과를 화면에 놓기만 합니다.
+step_intro("06", "UX 리서치 플래너: 누구를, 어떤 과업으로 조사할까?", "step6",
+           "대상 집단과 서비스를 고르면 STEP 02–05의 데이터로 조사 계획서 초안을 만듭니다.",
            "이 대시보드의 핵심 기능", badge="핵심 기능")
-
-st.caption("대상 집단과 서비스 유형을 고르면 위 STEP의 데이터에서 관련 지표를 모으고, 그 지표에 연결된 설계 가설을 보여 줍니다. "
-           "추천 점수나 새로운 통계는 만들지 않았습니다.")
-q1, q2, _ = st.columns([1, 1.6, 0.4])   # 서비스 유형 버튼 3개가 768px 화면에서도 잘리지 않을 폭
-who = q1.selectbox("대상 집단", GROUP_OPTIONS, index=1, key="dds_group")
-service = q2.segmented_control("서비스 유형", ["모바일 앱", "PC·웹", "AI 서비스"],
-                               default="모바일 앱", required=True, key="dds_service")
-
-rows = [("역량 수준 (일반국민 = 100)", comp25[who], 100.0, "점", "표 4 (p.25)")]
-if service == "AI 서비스":
-    rows += [("AI 서비스 경험률", ai_exp[who], ai_exp["일반국민"], "%", "부록1 그림 1 (p.293)"),
-             ("'새 AI 앱·제품을 배우는 것이 어렵지 않다'", ai_learn[who], ai_learn["일반국민"], "%",
-              "부록1 그림 3 (p.295)")]
-    # 과업과 같은 기준: 일반국민보다 더 많이 고른(차이 > 0) 비이용 이유만, 차이가 큰 순서로 최대 3개
-    excess = (reasons_wide[who] - reasons_wide["일반국민"]).sort_values(ascending=False)
-    focus = excess[excess > 0].head(3).index
-    focus_vals = {r: (reasons_wide.loc[r, who], reasons_wide.loc[r, "일반국민"]) for r in focus}
-    rows += [(f"비이용 이유: {r}", v[0], v[1], "% (비이용자 중)", "부록1 그림 7 (p.299)")
-             for r, v in focus_vals.items()]
-    focus_title = f"{who}에서 일반국민보다 더 많이 고른 AI 비이용 이유 ({len(focus)}개)"
-else:
-    dev_name = "모바일" if service == "모바일 앱" else "PC"
-    w = ability[ability["sector"] == dev_name].pivot_table(index="item", columns="group", values="value")
-    rows.append((f"{dev_name} 7개 과업 평균 '할 수 있다'", w.loc["7개 항목 평균", who],
-                 w.loc["7개 항목 평균", "일반국민"], "%", "표 7·8 (p.31)"))
-    task_gap = (w["일반국민"] - w[who]).drop("7개 항목 평균").sort_values(ascending=False)
-    focus = task_gap.head(3).index                                          # 격차가 큰 과업 3개
-    focus_vals = {t: (w.loc[t, who], w.loc[t, "일반국민"]) for t in focus}
-    rows += [(f"과업: {t} ({TASK_TYPES[t][0]})", v[0], v[1], "%", "표 7·8 (p.31)") for t, v in focus_vals.items()]
-    focus_title = f"{dev_name}에서 {who}의 격차가 큰 과업 상위 3개"
-
-dds = pd.DataFrame(rows, columns=["지표", "대상 집단", "일반국민", "단위", "출처"])
-dds["일반국민과의 차이"] = dds["대상 집단"] - dds["일반국민"]
-
-# 우선 조사할 사용자 특성: 데이터가 있는 경우에만 데이터로 정합니다.
-traits = []
-if who == "고령층":
-    for kind in ["연령", "월가구소득"]:
-        sub = elder_all[(elder_all["item"] == kind) & (elder_all["sector"] == "역량")].set_index("group")["value"]
-        traits.append(f"{kind}별 역량이 가장 낮은 **{sub.idxmin()}** ({sub.min():.1f}) 참가자를 반드시 포함 (STEP 04)")
-else:
-    traits.append(f"{who} 내부의 세부 자료(장애 유형·연령 등)는 이 프로젝트에서 쓰지 않았으므로 배경을 다양하게 모집")
-if service == "AI 서비스":
-    traits.append(f"AI 서비스를 써 본 적 없는 사용자 ({who} 경험률 {ai_exp[who]:.1f}%, STEP 05)")
-    if comp25[who] >= 90:
-        traits.append(f"디지털 역량은 높지만({comp25[who]:.1f}) AI 경험이 없는 사용자 (STEP 05)")
-else:
-    traits.append(f"'{focus[0]}' 과업을 해 본 적이 없거나 어렵다고 답하는 사용자 (선별 질문으로 확인, STEP 03)")
-
-# 한눈에 보는 결정: 조사 대상 · 우선 검토 과업 · 설계 가설 · 검증 방법 (모두 위에서 계산한 값)
-top_item = focus[0]
-top_who, top_gen = focus_vals[top_item]
-if service == "AI 서비스":
-    task_text = f"비이용 이유 '{top_item}' · {who} {top_who:.1f}% / 일반국민 {top_gen:.1f}%"
-else:
-    task_text = f"'{top_item}' · {who} {top_who:.1f}% / 일반국민 {top_gen:.1f}% (격차 {top_gen - top_who:.1f}%p)"
-SUMMARY = [
-    ("조사 대상", "조사 데이터", f"**{who}** · {traits[0]}"),
-    ("우선 검토 과업", "조사 데이터", task_text),
-    ("설계 가설", "가설 · 검증 전", DIRECTIONS[top_item][0]),
-    ("검증 방법", "후속 연구 계획", "현재 화면과 가설 적용 화면 비교 · 과업 성공률, 수행 시간, 오류 횟수, 주관적 난이도"),
-]
+st.caption("수치는 모두 CSV에서 읽고, 문장은 research_rules.py에 적어 둔 틀로 만듭니다. "
+           "가중치·위험 점수·개선 효과 수치는 만들지 않았습니다.")
+q1, q2, _ = st.columns([1, 1.2, 0.8])
+who = q1.selectbox("대상 집단", R.GROUPS, index=0, key="dds_group")
+service = q2.segmented_control("서비스 유형", list(R.SERVICES), default="모바일", required=True, key="dds_service")
 # 이 대시보드가 데이터에서 설계 검증까지 이어 가는 흐름(발표 내용과 같은 순서, 계산 없음)
 st.html('<p class="ba-flow">공공데이터 → 문제 발견 → HCI 해석 → 설계 가설 → 사용자 테스트</p>')
-for col, (head, kind, body) in zip(st.columns(4, gap="small"), SUMMARY):
-    with col.container(key=f"dds-sum-{head}", height="stretch"):   # 4칸 높이를 가지런히
-        st.caption(f"{head} · {kind}")
-        st.markdown(md(body))
+
+plan = P.build_plan(data, who, service)
+brief = P.to_markdown(plan)
+# 라벨은 글자로 뜻을 적고(색만으로 구분하지 않음), 색은 대시보드의 다른 곳과 같은 뜻으로 씁니다.
+LABEL_BADGE = {P.FACT: ":blue-badge[데이터 사실]", P.PROPOSAL: ":gray-badge[조사 제안]",
+               P.HYPOTHESIS: ":orange-badge[설계 가설]", P.MORE: ":red-badge[추가 조사 필요]",
+               P.LIMIT: ":gray-badge[한계]"}
+
+
+def plan_items(items):
+    """계획의 각 줄: 라벨 + 내용, 그 아래 작은 글씨로 '근거: STEP, 지표, 수치'."""
+    for it in items:
+        st.markdown(md(f"{LABEL_BADGE[it['label']]} {it['text']}"))
+        st.caption(md(f"근거: {it['basis']}"))
+
+
+if plan["status"] == P.MORE:
+    st.warning("**추가 조사 필요** · 이 조합은 계획을 만들 데이터가 부족해 계획을 만들지 않았습니다.\n\n"
+               + "\n".join(f"- {m}" for m in plan["missing"]), icon=":material/report:")
+else:
+    sec = plan["sections"]
+    with st.container(key="plan-sec-1"):
+        st.markdown(f"##### {sec[0]['title']}")
+        plan_items(sec[0]["items"])
+        # 표는 전체 폭으로 두어 지표 이름·단위·근거가 잘리지 않게 합니다.
+        st.dataframe(plan["table"], hide_index=True, width="stretch", column_config={
+            "지표": st.column_config.TextColumn(width="large"),
+            who: st.column_config.NumberColumn(format="%.1f"),
+            "일반국민": st.column_config.NumberColumn(format="%.1f"),
+            "차이": st.column_config.NumberColumn(format="%+.1f"),
+            "단위": st.column_config.TextColumn(width=120),
+            "근거": st.column_config.TextColumn(width="medium")})
+        st.caption("차이 = 대상 집단 − 일반국민. 점(일반국민 = 100 기준)과 %는 단위가 달라 서로 비교하지 않습니다.")
+        # 근거 차트: 새 차트가 아니라 STEP 03·05와 같은 함수에 선택 조건만 넣어 다시 그립니다.
+        if plan["kind"] == "과업":
+            rows6, gap6, _ = task_rows(plan["sector"], who)
+            gap6 = gap6[P.task_focus(data, who, plan["sector"])[1].index]   # 막대 순서 = 플래너 목록 순서(동점 기준 포함)
+            st.caption(f"현재 보는 것: {plan['sector']} · 일반국민과 {who} · 격차가 큰 과업이 위 (STEP 03과 같은 차트)")
+            show(style(task_chart(rows6, who, gap6), "", "'할 수 있다' 응답 비율(%)", height=560, legend=True))
+        else:
+            need_rank = int(reasons_wide[who].rank(ascending=False, method="min")[R.NEED])
+            fig6, _ = reason_chart(who, R.NEED, mark=f" · {who} {need_rank}위")
+            st.caption(f"현재 보는 것: AI 미이용 이유 · 일반국민과 {who} · {who}이(가) 많이 고른 이유가 위 · "
+                       f"굵은 글씨 = 필요성 부족({who} {need_rank}위) (STEP 05와 같은 차트)")
+            show(style(fig6, "", "응답 비율(%) · AI 비이용자 중", height=420, legend=True))
+    for left_i, right_i in [(1, 2), (3, 4)]:
+        a, b = st.columns(2, gap="large")
+        for col, i in [(a, left_i), (b, right_i)]:
+            with col.container(key=f"plan-sec-{i + 1}", height="stretch"):
+                st.markdown(f"##### {sec[i]['title']}")
+                plan_items(sec[i]["items"])
+    with st.container(key="plan-sec-6"):
+        st.markdown(f"##### {sec[5]['title']}")
+        plan_items(sec[5]["items"])
 st.caption(PRIORITY_NOTE.replace("**", ""))
 
-left, right = st.columns([1.6, 1], gap="large")
-with left:
-    st.markdown(f":blue-badge[조사 데이터] **선택한 집단의 실제 데이터 · {who} × {service}**")
-    # [수업 밖] column_config: 숫자 형식만 바꿉니다(값은 그대로). 출처는 표 아래와 CSV에 있습니다.
-    st.dataframe(dds[["지표", "대상 집단", "일반국민", "일반국민과의 차이", "단위"]],
-                 hide_index=True, width="stretch", column_config={
-                     "대상 집단": st.column_config.NumberColumn(who, format="%.1f"),
-                     "일반국민": st.column_config.NumberColumn(format="%.1f"),
-                     "일반국민과의 차이": st.column_config.NumberColumn("차이", format="%+.1f"),
-                     # '% (비이용자 중)'이 잘리지 않도록 단위 열을 넓힙니다(픽셀).
-                     "단위": st.column_config.TextColumn(width=120)})
-    st.caption("차이 = 대상 집단 − 일반국민. 일반국민 = 100 기준(점)과 응답 비율(%p)은 단위가 달라 서로 비교하지 않습니다. "
-               "출처: " + ", ".join(dds["출처"].unique()))
-with right:
-    st.markdown("**우선 조사할 사용자 특성**")
-    st.markdown(md("\n".join(f"- {t}" for t in traits)))
-    st.markdown("**후속 사용성 테스트**")
-    st.markdown("- 아래 근거 항목과 관련된 화면·단계를 테스트 과업으로 선정\n"
-                "- 측정: 과업 성공률, 수행 시간, 오류 횟수, 주관적 난이도 (STEP 07)\n"
-                "- 비교: 현재 화면 vs 아래 설계 가설을 적용한 화면")
-
-st.markdown(f":orange-badge[가설] **검토할 HCI 설계 방향** · {focus_title} · 효과는 검증되지 않았습니다")
-for i, (col, item) in enumerate(zip(st.columns(len(focus), gap="large"), focus)):
-    direction, theory, question = DIRECTIONS[item]   # design_guide.py에 미리 적어 둔 문장
-    who_v, gen_v = focus_vals[item]
-    with col.container(key=f"ev-hyp-dds-{i}"):       # 설계 가설이므로 근거 상자와 같은 파선 표시
-        st.markdown("**설계 가설**")
-        st.caption(md(f"근거 데이터 · {item}: {who} {who_v:.1f}% / 일반국민 {gen_v:.1f}%"))
-        st.markdown(f"**{direction}**")
-        st.markdown(f":gray-badge[이론 근거] {theory}")
-        st.markdown(f":gray-badge[테스트 질문] {question}")
+# 조사 계획서 초안: 화면과 같은 plan에서 만든 Markdown을 그대로 내려받습니다.
+with st.container(key="brief-box"):
+    st.markdown("##### 조사 계획서 초안 (.md)")
+    st.caption("위 6개 섹션 + 선택 조건 + 데이터 출처 + 해석 한계를 한 파일로 담았습니다. "
+               "Notion·Google Docs·GitHub에 그대로 붙여 넣을 수 있습니다.")
+    st.download_button(f"조사 계획서 초안 내려받기 · brief_{who}_{service}.md", data=brief.encode("utf-8"),
+                       file_name=f"brief_{who}_{service}.md", mime="text/markdown",
+                       icon=":material/download:", key="brief_download", type="primary")
+    with st.expander("조사 계획서 미리보기", icon=":material/description:"):
+        st.markdown(brief)
 
 # 활용 시나리오: 고령층을 위한 AI 서비스 기획자 (숫자는 모두 데이터에서 불러옵니다)
 # 펼쳐보기 상자 안에 칸(columns)을 만들면, 아래 내용이 모두 접힌 상자 안에 들어갑니다.
@@ -779,7 +782,7 @@ tables = {
     f"STEP 04 · 고령층 {split}별": s4,
     "STEP 05 · AI 경험률과 기존 역량 (집단별)": s5a.drop(columns=["계층", "구분"]),
     f"STEP 05 · AI 비이용 이유 (일반국민·{target5})": reasons.drop(columns="이유"),
-    f"STEP 06 · 설계 의사결정 지원 ({who} × {service})": dds,
+    f"STEP 06 · UX 리서치 플래너 근거 데이터 ({who} × {service})": plan["table"],
     "전체 분석용 CSV (384행)": data,
 }
 choice = st.selectbox("어느 차트의 데이터를 볼까요? (현재 선택한 조건이 반영됩니다)", list(tables), key="table_choice")

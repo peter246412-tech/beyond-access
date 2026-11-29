@@ -152,3 +152,25 @@ p, li, td, th, h1, h2, h3, h4, h5 {
 
 /* 12-5. STEP 06 흐름 한 줄: 작은 청록 글씨(#00756D, 회색 바탕 #F2F5F8 대비 5.1:1 이상) */
 .ba-flow { color: #00756D; font-size: 0.9rem; font-weight: 600; margin: 0.25rem 0 0; }
+
+/* 13. UX 리서치 계획 도구 (2026-11-29)
+   13-1. 히어로의 '다섯 질문' 목록: 넓은 화면 2열, 좁은 화면 1열(첫 화면 높이를 줄임) */
+.ba-identity { display: block; margin: 0 0 0.6rem; }   /* 9번의 가로 배치(flex)를 덮어씀: 제목 줄 아래 목록 */
+.ba-identity-title { font-size: 1rem; font-weight: 700; color: #E8EEF3; margin: 0 0 0.7rem;
+                     display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.ba-identity-title .ba-cta { margin-left: 0; }
+.ba-about { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 2rem; margin: 0; }
+.ba-about div { display: flex; gap: 0.6rem; min-width: 0; }
+.ba-about dt { flex: 0 0 6.8rem; font-size: 0.85rem; font-weight: 700; color: #7FD8CE; }   /* 네이비 위 9.3:1 */
+.ba-about dd { margin: 0; font-size: 0.9rem; color: #E8EEF3; }                            /* 13.2:1 */
+@media (max-width: 1180px) {   /* 사이드바를 뺀 본문이 좁아지면 1열 */
+  .ba-about { grid-template-columns: minmax(0, 1fr); }
+  .ba-about div { flex-direction: column; gap: 0; }
+  .ba-about dt { flex-basis: auto; }
+}
+/* 13-2. 핵심 사용자 카드: 청록 윗선으로 보조 사용자 카드와 구분(카드 위 '핵심 사용자' 글자도 함께 씀) */
+[class*="st-key-persona-core"] { border-top: 4px solid #00756D !important; }
+/* 13-3. 플래너 섹션 칸 · 조사 계획서 상자: 흰 카드 */
+[class*="st-key-plan-sec-"], [class*="st-key-brief-box"] { background: #FFFFFF; border: 1px solid #E1E7ED;
+                                                         border-radius: 12px; padding: 1rem 1.25rem; }
+[class*="st-key-brief-box"] { border-top: 4px solid #00756D; }
