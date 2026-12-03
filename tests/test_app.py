@@ -112,15 +112,12 @@ def test_AI_경험률_막대는_CSV_값이고_역량이_높은_계층부터다()
     assert all(shown["AI 경험률"].iloc[i] == exp[g] for i, g in enumerate(shown["group"]))
 
 
-def test_첫_화면에_정체성_문구와_STEP06_바로가기가_있다():
+def test_첫_화면에_추이_탐색_조건과_분석_바로가기가_있다():
     at = run_app()
-    html = " ".join(str(h.value) for h in at.get("html"))
-    assert "공공데이터 기반 UX 리서치 계획 도구" in html
-    # 다섯 질문에 한 문장씩 답한다(누가·언제·어떤 문제·보고서와 다른 점·무엇을 얻나)
-    for q in ["누가 쓰나", "언제 쓰나", "어떤 문제를 푸나", "보고서와 다른 점", "무엇을 얻나"]:
-        assert f"<dt>{q}</dt>" in html, q
-    assert "조사 계획 만들기 → STEP 06" in html
-    assert html.count('href="#step6"') >= 2          # 첫 줄 버튼 + 사용자 카드 아래 버튼
+    assert at.slider(key="years").value == (2021, 2025)
+    assert at.segmented_control(key="measure").value == "일반국민 = 100 기준"
+    assert any("[PC·모바일 과업](#step3)" in item.value for item in at.markdown)
+    assert not any("핵심 기능" in item.value for item in at.sidebar.markdown)
     assert any(h.value == "UX 리서치 플래너: 누구를, 어떤 과업으로 조사할까?" for h in at.header)
 
 
