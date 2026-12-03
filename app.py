@@ -108,16 +108,12 @@ def step_intro(no, title, anchor, message, scope, badge=""):
 
 
 def evidence(no, observed, interpretation, hypothesis, decision, verify):
-    """근거 상자. 화면에는 '관찰한 사실'과 '이 결과로 정할 수 있는 것'만 보이고,
-    이론 해석·설계 가설·한계는 펼쳐보기 하나에 넣습니다(내용은 그대로, 위치만 접음).
-    칸 위쪽 선 모양으로 근거의 종류를 구분합니다: 실선 = 관찰, 점선 = 해석, 파선 = 가설(style.css 7번)."""
-    # [수업 밖] container(key=...)를 주면 Streamlit이 'st-key-…' 이름표를 붙여, CSS가 이 칸만 꾸밀 수 있습니다.
-    with st.container(key=f"ev-obs-{no}"):
-        st.markdown(f"**관찰한 사실** :gray[조사 데이터에서 확인한 내용]\n\n{md(observed)}")
-    # key를 준 container에 style.css 8번의 청록 강조 상자 모양을 입힙니다.
-    with st.container(key=f"decision-{no}"):
-        st.markdown(f":material/check_circle: **이 결과로 정할 수 있는 것**  \n{decision}")
+    """차트 아래에 관찰·해석·가설·활용·한계를 접어 둡니다."""
     with st.expander("해석·가설·한계 보기", icon=":material/menu_book:"):
+        with st.container(key=f"ev-obs-{no}"):
+            st.markdown(f"**관찰한 사실**\n\n{md(observed)}")
+        with st.container(key=f"decision-{no}"):
+            st.markdown(f":material/check_circle: **이 결과로 정할 수 있는 것**  \n{decision}")
         e2, e3 = st.columns(2, gap="large")
         with e2.container(key=f"ev-int-{no}"):
             st.markdown(f"**이론 해석** :gray[이론에 근거한 해석 가능성]\n\n{interpretation}")
@@ -316,8 +312,7 @@ with st.expander("조사 정보와 읽는 법", icon=":material/info:"):
 | 어떻게 설계할까? | 기억보다 인식, 익숙한 정신 모형 활용, 단계 안내와 오류 복구 (검증이 필요한 가설) | [STEP 06](#step6) |
 | 누가 무엇을 정하나? | UX 리서처가 조사 대상, 테스트 과업, 인터뷰 질문, 설계 가설을 정하는 출발점(디자이너·기획자도 참고) | [STEP 06](#step6) · [07](#step7) |
 """))
-    st.info("각 STEP은 **관찰한 사실**(조사 데이터에서 확인한 내용)을 먼저 보여 주고, **이론 해석**(이론에 근거한 해석 가능성)과 "
-            "**설계 가설**(검증이 필요한 가설)은 '해석·가설·한계 보기'에 담았습니다. NIA 조사는 작업기억이나 인지 부하를 "
+    st.info("각 차트의 **관찰한 사실**, **이론 해석**, **설계 가설**은 '해석·가설·한계 보기'에서 볼 수 있습니다. NIA 조사는 작업기억이나 인지 부하를 "
             "직접 측정하지 않았으므로, 해석과 가설은 원인을 증명하지 않습니다.", icon=":material/rule:")
 
 with st.expander("접근과 역량 간격을 눈금으로 보기"):
@@ -638,41 +633,42 @@ if plan["status"] == P.MORE:
     st.warning("**추가 조사 필요** · 이 조합은 계획을 만들 데이터가 부족해 계획을 만들지 않았습니다.\n\n"
                + "\n".join(f"- {m}" for m in plan["missing"]), icon=":material/report:")
 else:
-    sec = plan["sections"]
-    with st.container(key="plan-sec-1"):
-        st.markdown(f"##### {sec[0]['title']}")
-        plan_items(sec[0]["items"])
-        # 표는 전체 폭으로 두어 지표 이름·단위·근거가 잘리지 않게 합니다.
-        st.dataframe(plan["table"], hide_index=True, width="stretch", column_config={
-            "지표": st.column_config.TextColumn(width="large"),
-            who: st.column_config.NumberColumn(format="%.1f"),
-            "일반국민": st.column_config.NumberColumn(format="%.1f"),
-            "차이": st.column_config.NumberColumn(format="%+.1f"),
-            "단위": st.column_config.TextColumn(width=120),
-            "근거": st.column_config.TextColumn(width="medium")})
-        st.caption("차이 = 대상 집단 − 일반국민. 점(일반국민 = 100 기준)과 %는 단위가 달라 서로 비교하지 않습니다.")
-        # 근거 차트: 새 차트가 아니라 STEP 03·05와 같은 함수에 선택 조건만 넣어 다시 그립니다.
-        if plan["kind"] == "과업":
-            rows6, gap6, _ = task_rows(plan["sector"], who)
-            gap6 = gap6[P.task_focus(data, who, plan["sector"])[1].index]   # 막대 순서 = 플래너 목록 순서(동점 기준 포함)
-            st.caption(f"현재 보는 것: {plan['sector']} · 일반국민과 {who} · 격차가 큰 과업이 위 (STEP 03과 같은 차트)")
-            show(style(task_chart(rows6, who, gap6), "", "'할 수 있다' 응답 비율(%)", height=560, legend=True))
-        else:
-            need_rank = int(reasons_wide[who].rank(ascending=False, method="min")[R.NEED])
-            fig6, _ = reason_chart(who, R.NEED, mark=f" · {who} {need_rank}위")
-            st.caption(f"현재 보는 것: AI 미이용 이유 · 일반국민과 {who} · {who}이(가) 많이 고른 이유가 위 · "
-                       f"굵은 글씨 = 필요성 부족({who} {need_rank}위) (STEP 05와 같은 차트)")
-            show(style(fig6, "", "응답 비율(%) · AI 비이용자 중", height=420, legend=True))
-    for left_i, right_i in [(1, 2), (3, 4)]:
-        a, b = st.columns(2, gap="large")
-        for col, i in [(a, left_i), (b, right_i)]:
-            with col.container(key=f"plan-sec-{i + 1}", height="stretch"):
-                st.markdown(f"##### {sec[i]['title']}")
-                plan_items(sec[i]["items"])
-    with st.container(key="plan-sec-6"):
-        st.markdown(f"##### {sec[5]['title']}")
-        plan_items(sec[5]["items"])
-st.caption(PRIORITY_NOTE.replace("**", ""))
+    with st.expander("조사 계획 세부 내용과 근거 데이터"):
+        sec = plan["sections"]
+        with st.container(key="plan-sec-1"):
+            st.markdown(f"##### {sec[0]['title']}")
+            plan_items(sec[0]["items"])
+            # 표는 전체 폭으로 두어 지표 이름·단위·근거가 잘리지 않게 합니다.
+            st.dataframe(plan["table"], hide_index=True, width="stretch", column_config={
+                "지표": st.column_config.TextColumn(width="large"),
+                who: st.column_config.NumberColumn(format="%.1f"),
+                "일반국민": st.column_config.NumberColumn(format="%.1f"),
+                "차이": st.column_config.NumberColumn(format="%+.1f"),
+                "단위": st.column_config.TextColumn(width=120),
+                "근거": st.column_config.TextColumn(width="medium")})
+            st.caption("차이 = 대상 집단 − 일반국민. 점(일반국민 = 100 기준)과 %는 단위가 달라 서로 비교하지 않습니다.")
+            # 근거 차트: 새 차트가 아니라 STEP 03·05와 같은 함수에 선택 조건만 넣어 다시 그립니다.
+            if plan["kind"] == "과업":
+                rows6, gap6, _ = task_rows(plan["sector"], who)
+                gap6 = gap6[P.task_focus(data, who, plan["sector"])[1].index]   # 막대 순서 = 플래너 목록 순서(동점 기준 포함)
+                st.caption(f"현재 보는 것: {plan['sector']} · 일반국민과 {who} · 격차가 큰 과업이 위 (STEP 03과 같은 차트)")
+                show(style(task_chart(rows6, who, gap6), "", "'할 수 있다' 응답 비율(%)", height=560, legend=True))
+            else:
+                need_rank = int(reasons_wide[who].rank(ascending=False, method="min")[R.NEED])
+                fig6, _ = reason_chart(who, R.NEED, mark=f" · {who} {need_rank}위")
+                st.caption(f"현재 보는 것: AI 미이용 이유 · 일반국민과 {who} · {who}이(가) 많이 고른 이유가 위 · "
+                           f"굵은 글씨 = 필요성 부족({who} {need_rank}위) (STEP 05와 같은 차트)")
+                show(style(fig6, "", "응답 비율(%) · AI 비이용자 중", height=420, legend=True))
+        for left_i, right_i in [(1, 2), (3, 4)]:
+            a, b = st.columns(2, gap="large")
+            for col, i in [(a, left_i), (b, right_i)]:
+                with col.container(key=f"plan-sec-{i + 1}", height="stretch"):
+                    st.markdown(f"##### {sec[i]['title']}")
+                    plan_items(sec[i]["items"])
+        with st.container(key="plan-sec-6"):
+            st.markdown(f"##### {sec[5]['title']}")
+            plan_items(sec[5]["items"])
+    st.caption(PRIORITY_NOTE.replace("**", ""))
 
 # 조사 계획서 초안: 화면과 같은 plan에서 만든 Markdown을 그대로 내려받습니다.
 with st.container(key="brief-box"):
